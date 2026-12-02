@@ -1622,7 +1622,7 @@ function settleSide(type){
 function grandTotals(){
   const totals={}, rec={}, st={};
   PLAYERS.forEach(p=>{ totals[p]=0; rec[p]={w:0,l:0};
-    st[p]={hit:0,bet:0,cur:0,best:0,curL:0,worstL:0,joined:0,elig:0,lone:0,mvp:0}; });
+    st[p]={hit:0,bet:0,cur:0,best:0,curL:0,worstL:0,joined:0,elig:0,lone:0,mvp:0,nom:0,nvoid:0}; });
   const ms = betMatches();
   ms.forEach(f=>{
     const picks=shownPicks(f.key);
@@ -1640,6 +1640,8 @@ function grandTotals(){
     }
     const r = settleMatch(f.key);
     if(r.pending) return;
+    /* 不成立メーカー：自分の指名試合が不成立（ノーゲーム）になった回数 */
+    if(f.nomBy && st[f.nomBy]){ st[f.nomBy].nom++; if(r.void) st[f.nomBy].nvoid++; }
     if(!r.void){
       PLAYERS.forEach(p=>{
         if(!picks[p]) return;
@@ -2501,6 +2503,16 @@ function viewMoney(){
         <span class="sub">1人で張った回数</span><span class="big">${st[p].lone}</span></div>`
     ).join('') + `</div>`;
   }
+  /* 不成立メーカー：自分の指名試合が不成立になった回数（同数なら不成立率が高い方が上） */
+  const nv = ACTIVE.filter(p=>st[p].nvoid>0).sort((a,b)=>st[b].nvoid-st[a].nvoid || (st[b].nvoid/st[b].nom)-(st[a].nvoid/st[a].nom));
+  if(nv.length){
+    const nvRk = p => 1 + nv.filter(q=>st[q].nvoid>st[p].nvoid).length;   /* 同じ回数は同じ順位 */
+    html += `<div class="stc"><div class="stc-t">🫥 不成立メーカー</div>` + nv.map((p,i)=>
+      `<div class="strow"><span class="rk">${nvRk(p)}</span>
+        <span class="nm">${esc(p)}</span>
+        <span class="sub">指名${st[p].nom}試合中</span><span class="big">${st[p].nvoid}</span></div>`
+    ).join('') + `</div>`;
+  }
   const el = ACTIVE.filter(p=>st[p].elig>0);
   if(el.length){
     const pr=[...el].sort((a,b)=>(st[b].joined/st[b].elig)-(st[a].joined/st[a].elig));
@@ -3124,7 +3136,7 @@ function viewRules(){
     詳しくはメンバータブの📜 事件簿。<br><br>
     <b>新聞タブ</b>：節の指名試合が全部終わったら<b>週刊バスク新聞</b>が自動で発行される（記事はデータから自動で書かれる）。
     管理人が「編集長のひとこと」を1行だけ載せられる。アイコンから<b>異名</b>を登録しとくと、見出しでときどきその名前で呼ばれる。金は動かん。<br><br>
-    <b>収支・戦績タブ</b>：収支ランキング（勝ち越しは貯金、負け越しは借金で表示。収支が同じなら貯金が多い方が上）、収支の推移グラフ、天敵とカモ、戦績スタッツ、節ごとのMVP、罰金がまとめて見れる。<br><br>
+    <b>収支・戦績タブ</b>：収支ランキング（勝ち越しは貯金、負け越しは借金で表示。収支が同じなら貯金が多い方が上）、収支の推移グラフ、天敵とカモ、不成立メーカー（自分の指名試合が不成立になった回数）、戦績スタッツ、節ごとのMVP、罰金がまとめて見れる。<br><br>
     <b>スコア予想</b>：指名された試合だけ、スコアを当てるおまけ。<b>お金は1ペリカも動かん。名誉だけ</b>。
     その試合に賭けてへん人も予想できる。<br>
     ・<b>ピタリ</b>（スコア完全一致）＝<b>3点＋🎯</b><br>
@@ -3830,15 +3842,15 @@ const pickT = (arr, seed) => arr[Math.abs(seed) % arr.length];
 /* 連勝・連敗の煽り。数が増えるほど言葉が強くなる */
 function streakHead(p, n, win, k, T){
   if(win){
-    if(n>=6) return T([`${p}、神がかりの${n}連勝`,`手がつけられん${p}、${n}連勝`,`${p}、${n}連勝で伝説の領域へ`], k, 'w');
-    if(n>=5) return T([`${p}、${n}連勝で手がつけられん`,`止められる者なし、${p}${n}連勝`,`${p}、${n}連勝の大独演会`], k, 'w');
-    if(n>=4) return T([`${p}、怒涛の${n}連勝`,`${p}の勢い本物、${n}連勝`,`誰が止める、${p}${n}連勝`], k, 'w');
-    return T([`${p}、${n}連勝で止まらん`,`${p}、${n}連勝と波に乗る`,`乗ってきた${p}、${n}連勝`], k, 'w');
+    if(n>=6) return T([`${p}、神がかりの${n}連勝`,`手がつけられん${p}、${n}連勝`,`${p}、${n}連勝で伝説の領域へ`,`もはや予言者、${p}${n}連勝`,`${p}、${n}連勝。誰か止めて`], k, 'w');
+    if(n>=5) return T([`${p}、${n}連勝で手がつけられん`,`止められる者なし、${p}${n}連勝`,`${p}、${n}連勝の大独演会`,`${p}劇場、${n}連勝で続演決定`,`${p}、${n}連勝で完全にゾーン入り`], k, 'w');
+    if(n>=4) return T([`${p}、怒涛の${n}連勝`,`${p}の勢い本物、${n}連勝`,`誰が止める、${p}${n}連勝`,`${p}、${n}連勝で波に乗りまくり`,`ノッてる${p}、${n}連勝`], k, 'w');
+    return T([`${p}、${n}連勝で止まらん`,`${p}、${n}連勝と波に乗る`,`乗ってきた${p}、${n}連勝`,`${p}、${n}連勝で調子上向き`,`${p}にエンジンかかる、${n}連勝`], k, 'w');
   }
-  if(n>=7) return T([`${p}、伝説級の${n}連敗`,`${p}、${n}連敗。もはや芸術`,`底が見えん${p}、${n}連敗`], k, 'l');
-  if(n>=5) return T([`${p}、歴史的${n}連敗`,`${p}、${n}連敗でお祓い必須`,`${p}の${n}連敗、誰か止めたって`], k, 'l');
-  if(n>=4) return T([`${p}、怒涛の${n}連敗`,`${p}、${n}連敗で出口見えず`,`止まらん${p}の連敗、これで${n}`], k, 'l');
-  return T([`${p}、泥沼の${n}連敗`,`${p}、${n}連敗と苦しむ`,`${p}にじわり${n}連敗`], k, 'l');
+  if(n>=7) return T([`${p}、伝説級の${n}連敗`,`${p}、${n}連敗。もはや芸術`,`底が見えん${p}、${n}連敗`,`${p}、${n}連敗で逆に才能`,`${p}の${n}連敗、記念碑建てよか`], k, 'l');
+  if(n>=5) return T([`${p}、歴史的${n}連敗`,`${p}、${n}連敗でお祓い必須`,`${p}の${n}連敗、誰か止めたって`,`${p}、${n}連敗。神社行こか`,`${p}、${n}連敗で迷宮入り`], k, 'l');
+  if(n>=4) return T([`${p}、怒涛の${n}連敗`,`${p}、${n}連敗で出口見えず`,`止まらん${p}の連敗、これで${n}`,`${p}、${n}連敗でトンネル長し`,`${p}、${n}連敗。そろそろ泣いてええで`], k, 'l');
+  return T([`${p}、泥沼の${n}連敗`,`${p}、${n}連敗と苦しむ`,`${p}にじわり${n}連敗`,`${p}、${n}連敗で雲行き怪しく`,`${p}、${n}連敗。まだ慌てる時間やない…？`], k, 'l');
 }
 
 function buildPaper(gw, snaps){
@@ -3887,12 +3899,14 @@ function buildPaper(gw, snaps){
     const q = words.map(w=>`「${w}」`).join('');
     let head;
     if(ab.length>=2) head = T([`${p}、暴言${ab.length}連発で罰金${yen(-amt)}`,`${p}の口が止まらん、暴言${ab.length}回で${yen(-amt)}`,
-                                 words.length ? `${q}…${p}、暴言${ab.length}回で${yen(-amt)}` : `舌禍の${p}、${yen(-amt)}`], k, 'pen');
+                                 words.length ? `${q}…${p}、暴言${ab.length}回で${yen(-amt)}` : `舌禍の${p}、${yen(-amt)}`,
+                                 `${p}、口で稼いで口で失う（${yen(-amt)}）`,`${p}の暴言ショー、入場料${yen(-amt)}`], k, 'pen');
     else if(ab.length===1) head = T([`${p}、暴言で罰金${yen(-amt)}`,`口は災いの元、${p}が${yen(-amt)}`,
-                                     words.length ? `${q}の代償、${p}が${yen(-amt)}` : `${p}、失言で${yen(-amt)}`], k, 'pen');
+                                     words.length ? `${q}の代償、${p}が${yen(-amt)}` : `${p}、失言で${yen(-amt)}`,
+                                     `${p}、ひと言${yen(-amt)}の高い買い物`], k, 'pen');
     else head = ln[0].type==='leave'
-      ? T([`${p}、LINEグループを脱走 罰金${yen(-amt)}`,`${p}、無言の退室で${yen(-amt)}`,`${p}、LINE脱退で場代${yen(-amt)}`], k, 'pen')
-      : T([`${p}、仲間をグループから消して罰金${yen(-amt)}`,`${p}の強制退室に罰金${yen(-amt)}`,`消した${p}、消された財布`], k, 'pen');
+      ? T([`${p}、LINEグループを脱走 罰金${yen(-amt)}`,`${p}、無言の退室で${yen(-amt)}`,`${p}、LINE脱退で場代${yen(-amt)}`,`${p}、出て行った代償${yen(-amt)}`], k, 'pen')
+      : T([`${p}、仲間をグループから消して罰金${yen(-amt)}`,`${p}の強制退室に罰金${yen(-amt)}`,`消した${p}、消された財布`,`${p}、追放ボタンの代償${yen(-amt)}`], k, 'pen');
     const parts = [];
     if(ab.length) parts.push(`${targets.length?targets.join('・')+'に対して':''}${words.length?q+'など':''}暴言${ab.length}回`);
     ln.forEach(x=>parts.push(PEN_TYPE[x.type]));
@@ -3902,36 +3916,67 @@ function buildPaper(gw, snaps){
 
   /* 試合ごとのネタ。逆張り（1人だけ正解）と1人負けは毎節のように起きるから、
      記事にするのは一番デカい1本だけ。残りは「ほかにも」で1行にまとめる */
-  const gyaku = [], hitori = [];
+  const gyaku = [], hitori = [], fuseiritsu = [];
   ms.forEach((f, k)=>{
     const r = settleMatch(f.key);
-    if(r.pending || r.void) return;
+    if(r.pending) return;
+    if(r.void){ if(f.nomBy) fuseiritsu.push({ f, k }); return; }
     if(r.winners.length===1 && r.losers.length>=2) gyaku.push({ f, k, p:r.winners[0], n:r.losers.length, d:derbyOf(f) });
     else if(r.losers.length===1 && r.winners.length>=2) hitori.push({ f, k, p:r.losers[0], n:r.winners.length, d:derbyOf(f) });
     /* 指名した本人が外す */
     if(f.nomBy && r.losers.includes(f.nomBy) && r.losers.length>1)
-      add(40, f.nomBy, T([`${f.nomBy}、自分で指名した試合で散る`,`言い出しっぺの${f.nomBy}が外す`,`${f.nomBy}、指名試合で痛恨`], k, 'nom'),
-        `${mt(f)} を指名した ${f.nomBy} が、自分の試合で外した。`);
+      add(40, f.nomBy, T([`${f.nomBy}、自分で指名した試合で散る`,`言い出しっぺの${f.nomBy}が外す`,`${f.nomBy}、指名試合で痛恨`,`${f.nomBy}、自分で選んで自分で負ける`,`${f.nomBy}の自信の指名、空振り`], k, 'nom'),
+        T([`${mt(f)} を指名した ${f.nomBy} が、自分の試合で外した。`,`${mt(f)} は ${f.nomBy} の指名試合。言い出しっぺが外す結果に。`], k, 'nomsub'));
+    /* 指名した本人だけが当てる */
+    else if(f.nomBy && r.winners.length===1 && r.winners[0]===f.nomBy && r.losers.length>=2)
+      add(46, f.nomBy, T([`${f.nomBy}、自分の指名試合で読み切り`,`さすが言い出しっぺ、${f.nomBy}が的中`,`${f.nomBy}、指名した理由があった`], k, 'nomwin'),
+        `${mt(f)} を指名した ${f.nomBy} が、1人だけ当てた。`);
   });
   gyaku.sort((a,b)=>b.n-a.n || (b.d?1:0)-(a.d?1:0));
   if(gyaku.length){
     const g0 = gyaku[0], p = g0.p, amt = g0.n*STAKE, dz = g0.d ? `${g0.d.en}の` : '';
-    add(70+g0.n*5 + (g0.d?5:0), p,
-      T([`${p}、1人逆張りで総取り`,`読み切った${p}、ひとりだけの正解`,`${p}の逆張り炸裂`,`${dz}${p}、${g0.n}人まとめて斬る`,`孤高の一票、${p}が${yen(amt)}`], g0.k+pi(p)),
+    /* 逆張りは毎節のように起きるから、一面を独占せんように点数は控えめ */
+    add(56+g0.n*4 + (g0.d?5:0), p,
+      T([`${p}、1人逆張りで総取り`,`読み切った${p}、ひとりだけの正解`,`${p}の逆張り炸裂`,`${dz}${p}、${g0.n}人まとめて斬る`,`孤高の一票、${p}が${yen(amt)}`,
+         `${p}、みんなの逆行って大当たり`,`${p}の一人旅、ゴールは${yen(amt)}`,`見えてた${p}、${g0.n}人置き去り`,`${p}、逆張りの神が降臨`], g0.k+pi(p)),
       T([`${mt(g0.f)} で ${g0.n}人を相手に1人だけ正解、${yen(amt)}。`,
-         `${mt(g0.f)}、みんなが外す中で ${p} だけが当てて ${yen(amt)} を総取り。`], g0.k));
+         `${mt(g0.f)}、みんなが外す中で ${p} だけが当てて ${yen(amt)} を総取り。`,
+         `${mt(g0.f)}、${g0.n}人が同じ方に行く中、${p} だけが逆を張って正解。`], g0.k));
     const rest = gyaku.slice(1);
-    if(rest.length) add(28, '#gyaku', `逆張りは今節${gyaku.length}本`,
+    if(rest.length) add(28, '#gyaku', T([`逆張りは今節${gyaku.length}本`,`今節は逆張りの当たり年、${gyaku.length}本`,`逆張り祭り、今節${gyaku.length}本`]),
       `ほかにも ${rest.map(x=>`${x.p}（${mt(x.f)}）`).join('・')} が1人だけ正解。`);
   }
   hitori.sort((a,b)=>b.n-a.n);
   if(hitori.length){
     const h0 = hitori[0], p = h0.p, amt = h0.n*STAKE, dz = h0.d ? `${h0.d.en}で` : '';
     add(52+h0.n*3, p,
-      T([`${p}だけが外した`,`ひとり負けの${p}、${yen(-amt)}`,`${dz}${p}、まさかの1人負け`,`${p}、${h0.n}人に${STAKE.toLocaleString()}ずつ配る羽目に`], h0.k+pi(p)),
+      T([`${p}だけが外した`,`ひとり負けの${p}、${yen(-amt)}`,`${dz}${p}、まさかの1人負け`,`${p}、${h0.n}人に${STAKE.toLocaleString()}ずつ配る羽目に`,
+         `${p}、みんなと逆行って撃沈`,`${p}の逆張り、今回は裏目`,`${p}、${h0.n}人分のご祝儀を配る`], h0.k+pi(p)),
       `${mt(h0.f)} は ${h0.n}人が正解、外したのは ${p} だけ（${yen(-amt)}）。` +
       (hitori.length>1 ? `ほかに ${hitori.slice(1).map(x=>x.p).join('・')} も1人負けがあった。` : ''));
   }
+
+  /* 不成立：指名した試合がノーゲームになった。シーズン通算の回数も出す（3回以上で「不成立メーカー」） */
+  const voidCount = (p, upto) => betMatches().filter(f=>f.gw<=upto && f.nomBy===p && (()=>{ const r=settleMatch(f.key); return !r.pending && r.void; })()).length;
+  const fbyP = {};
+  fuseiritsu.forEach(x=>{ (fbyP[x.f.nomBy]=fbyP[x.f.nomBy]||[]).push(x); });
+  Object.keys(fbyP).forEach(p=>{
+    const xs = fbyP[p], c = voidCount(p, gw);
+    add(24 + c*4, p,
+      c>=3 ? T([`${p}、今季${c}回目の不成立。不成立メーカー襲名`,`また${p}か、指名試合が今季${c}回目の不成立`,`${p}の指名、今季${c}度目の空振り`,`不成立職人${p}、通算${c}回`], pi(p), 'void')
+           : T([`${p}の指名試合、まさかの不成立`,`${p}が選んだ試合、誰も割れず不成立`,`${p}の指名、ペリカ動かず`,`意見が割れず、${p}の指名試合は不成立`], pi(p), 'void'),
+      `${xs.map(x=>mt(x.f)).join('・')} は ${p} の指名で、不成立に。${p} の指名試合の不成立は今季 ${c}回目。`);
+  });
+
+  /* パーフェクト・全敗（その節に3試合以上賭けて全部当たり／全部外れ） */
+  PLAYERS.forEach(p=>{
+    let w=0, l=0;
+    ms.forEach(f=>{ const r=settleMatch(f.key); if(r.pending||r.void) return; if(r.winners.includes(p)) w++; else if(r.losers.includes(p)) l++; });
+    if(w>=3 && l===0) add(58+w*5, p, T([`${p}、今節${w}戦全勝のパーフェクト`,`${p}、${w}試合全部当てる完全試合`,`外れなし、${p}が${w}戦全勝`,`${p}、今節は何を張っても当たる`], pi(p), 'perfect'),
+      `${p} は今節 ${w}試合に賭けて全部的中。`);
+    if(l>=3 && w===0) add(34+l*3, p, T([`${p}、今節${l}戦全敗`,`${p}、${l}試合ぜんぶ外す`,`何張っても外れる${p}、${l}戦全敗`,`${p}、今節は逆に全部外す才能`], pi(p), 'zenpai'),
+      `${p} は今節 ${l}試合に賭けて1つも当たらんかった。`);
+  });
 
   /* 節ごとの的中（当てた試合があるか・賭けた試合があるか） */
   const gwHit = (g, p) => betMatches().filter(f=>f.gw===g).some(f=>{ const r=settleMatch(f.key); return !r.pending && !r.void && r.winners.includes(p); });
@@ -3942,50 +3987,62 @@ function buildPaper(gw, snaps){
     const lead = t => PLAYERS.filter(p=>t.rank[p]===1);
     const L = lead(s), PL = lead(prev);
     if(L.length===1 && !(PL.length===1 && PL[0]===L[0]))
-      add(60, L[0], T([`${L[0]}、首位奪取`,`${L[0]}が首位に立つ`,`新首位は${L[0]}`,`${L[0]}、ついにトップへ`]),
-        `今節の結果で ${L[0]} が単独トップ（${yen(s.tot[L[0]])}）に立った。`);
+      add(60, L[0], T([`${L[0]}、首位奪取`,`${L[0]}が首位に立つ`,`新首位は${L[0]}`,`${L[0]}、ついにトップへ`,`${L[0]}、玉座に座る`,`政権交代、${L[0]}が首位に`,`${L[0]}、頂上の景色を手に入れる`]),
+        `今節の結果で ${L[0]} が単独トップ（${yen(s.tot[L[0]])}）に立った。` + (PL.length===1 ? `前の首位 ${PL[0]} は ${s.rank[PL[0]]}位に。` : ''));
     else if(L.length===1 && PL.length===1 && PL[0]===L[0]){
       let weeks = 0;
       for(let j=i; j>=0; j--){ const Lj = lead(snaps[j]); if(Lj.length===1 && Lj[0]===L[0]) weeks++; else break; }
       const second = Math.max(...PLAYERS.filter(p=>p!==L[0]).map(p=>s.tot[p]));
       const gap = s.tot[L[0]] - second;
       add(weeks>=3 ? 34 : 24, L[0],
-        weeks>=3 ? T([`${L[0]}、首位在位${weeks}週目`,`${weeks}週連続首位、${L[0]}政権安泰か`,`${L[0]}の天下、${weeks}週目に突入`])
-        : gap>=5000 ? T([`${L[0]}、首位独走`,`${L[0]}の独走が止まらん`,`2位に${gap.toLocaleString()}差、${L[0]}が独走`])
-        : T([`${L[0]}、首位を守る`,`${L[0]}、首位キープ`,`首位${L[0]}、逃げ切れるか`]),
+        weeks>=3 ? T([`${L[0]}、首位在位${weeks}週目`,`${weeks}週連続首位、${L[0]}政権安泰か`,`${L[0]}の天下、${weeks}週目に突入`,`${L[0]}王朝、${weeks}週目も揺るがず`,`${L[0]}、首位の椅子を${weeks}週温める`])
+        : gap>=5000 ? T([`${L[0]}、首位独走`,`${L[0]}の独走が止まらん`,`2位に${gap.toLocaleString()}差、${L[0]}が独走`,`${L[0]}、背中も見えへん独走`,`${L[0]}、ひとりだけ別の大会`])
+        : gap<=1000 ? T([`首位${L[0]}、薄氷の首位キープ`,`${L[0]}、首位キープも差はわずか${gap.toLocaleString()}`,`首位${L[0]}の背後に足音`])
+        : T([`${L[0]}、首位を守る`,`${L[0]}、首位キープ`,`首位${L[0]}、逃げ切れるか`,`${L[0]}、首位の座を譲らず`]),
         `首位 ${L[0]}（${yen(s.tot[L[0]])}）と2位の差は ${gap.toLocaleString()}。`);
     }
     /* 最下位転落 */
     const bottom = Math.max(...PLAYERS.map(q=>s.rank[q]));
     const worst = PLAYERS.filter(p=>s.rank[p]===bottom);
     if(worst.length===1 && prev.rank[worst[0]] < s.rank[worst[0]])
-      add(35, worst[0], T([`${worst[0]}、最下位に転落`,`${worst[0]}が最下位に沈む`,`最下位は${worst[0]}に`]),
+      add(35, worst[0], T([`${worst[0]}、最下位に転落`,`${worst[0]}が最下位に沈む`,`最下位は${worst[0]}に`,`${worst[0]}、どん底へようこそ`,`${worst[0]}、最下位の住人に`]),
         `${worst[0]} は ${yen(s.tot[worst[0]])} で最下位に沈んだ。`);
+    /* 最下位脱出 */
+    const pBottom = Math.max(...PLAYERS.map(q=>prev.rank[q]));
+    const pWorst = PLAYERS.filter(p=>prev.rank[p]===pBottom);
+    if(pWorst.length===1 && s.rank[pWorst[0]] < pBottom)
+      add(30, pWorst[0], T([`${pWorst[0]}、最下位脱出`,`${pWorst[0]}、どん底から這い上がる`,`${pWorst[0]}、最下位を卒業`], pi(pWorst[0]), 'escape'),
+        `${pWorst[0]} は ${s.rank[pWorst[0]]}位に上がって最下位を抜けた。`);
     PLAYERS.forEach(p=>{
       /* 順位の急変（2つ以上） */
       const up = prev.rank[p] - s.rank[p];
-      if(up>=2) add(38+up*3, p, T([`${p}、${prev.rank[p]}位から${s.rank[p]}位へ急浮上`,`${p}がごぼう抜き`,`${p}、一気に${s.rank[p]}位`], pi(p), 'up'),
+      if(up>=2) add(38+up*3, p, T([`${p}、${prev.rank[p]}位から${s.rank[p]}位へ急浮上`,`${p}がごぼう抜き`,`${p}、一気に${s.rank[p]}位`,`${p}、${up}人抜きのジャンプアップ`,`${p}、エレベーターで${s.rank[p]}位へ`], pi(p), 'up'),
         `${p} は今節で ${up}つ順位を上げて ${s.rank[p]}位。`);
-      if(up<=-2) add(33-up*3, p, T([`${p}、${prev.rank[p]}位から${s.rank[p]}位へ急降下`,`${p}が急失速`,`${p}、${s.rank[p]}位まで後退`], pi(p), 'down'),
+      if(up<=-2) add(33-up*3, p, T([`${p}、${prev.rank[p]}位から${s.rank[p]}位へ急降下`,`${p}が急失速`,`${p}、${s.rank[p]}位まで後退`,`${p}、${-up}人に抜かれる`,`${p}、滑り台で${s.rank[p]}位へ`], pi(p), 'down'),
         `${p} は今節で ${-up}つ順位を落として ${s.rank[p]}位。`);
       /* プラス圏・マイナス圏 */
-      if(prev.tot[p]<=0 && s.tot[p]>0) add(32, p, T([`${p}、ついにプラス圏へ`,`${p}、黒字転換`,`${p}の収支がプラスに`], pi(p), 'plus'),
+      if(prev.tot[p]<=0 && s.tot[p]>0) add(32, p, T([`${p}、ついにプラス圏へ`,`${p}、黒字転換`,`${p}の収支がプラスに`,`${p}、晴れて黒字の仲間入り`,`${p}の財布、ようやく笑う`], pi(p), 'plus'),
         `${p} の累計が ${yen(s.tot[p])} になってプラスに乗った。`);
-      if(prev.tot[p]>=0 && s.tot[p]<0) add(30, p, T([`${p}、マイナス圏に転落`,`${p}、ついに赤字`,`${p}の財布に赤ランプ`], pi(p), 'minus'),
+      if(prev.tot[p]>=0 && s.tot[p]<0) add(30, p, T([`${p}、マイナス圏に転落`,`${p}、ついに赤字`,`${p}の財布に赤ランプ`,`${p}、借金生活スタート`,`${p}の家計簿、赤ペンだらけ`], pi(p), 'minus'),
         `${p} の累計が ${yen(s.tot[p])} でマイナスになった。`);
       /* 連勝ストップ・連敗脱出 */
-      if(prev.w[p]>=3 && s.w[p]===0) add(44+prev.w[p]*3, p, T([`${p}の連勝、${prev.w[p]}で止まる`,`${p}、${prev.w[p]}連勝でストップ`,`止まった${p}の快進撃`], pi(p), 'wstop'),
+      if(prev.w[p]>=3 && s.w[p]===0) add(44+prev.w[p]*3, p, T([`${p}の連勝、${prev.w[p]}で止まる`,`${p}、${prev.w[p]}連勝でストップ`,`止まった${p}の快進撃`,`${p}の連勝街道、${prev.w[p]}で通行止め`,`${p}、${prev.w[p]}連勝の夢から覚める`], pi(p), 'wstop'),
         `${prev.w[p]}連勝中やった ${p} に土がついた。`);
-      if(prev.l[p]>=3 && s.l[p]===0) add(42+prev.l[p]*3, p, T([`${p}、ようやく連敗脱出`,`${p}、${prev.l[p]}連敗でトンネル抜けた`,`${p}に久々の白星`], pi(p), 'lstop'),
+      if(prev.l[p]>=3 && s.l[p]===0) add(42+prev.l[p]*3, p, T([`${p}、ようやく連敗脱出`,`${p}、${prev.l[p]}連敗でトンネル抜けた`,`${p}に久々の白星`,`${p}、${prev.l[p]}連敗の呪いが解ける`,`おかえり${p}、${prev.l[p]}連敗で止まる`], pi(p), 'lstop'),
         `${prev.l[p]}連敗やった ${p} が、やっと当てた。`);
       /* ○節ぶりの的中：賭けてたのに当たらん節が2つ以上続いたあとで当てた */
       if(gwHit(gw, p)){
         let dry = 0;
         for(let j=i-1; j>=0; j--){ const g = snaps[j].gw; if(gwHit(g,p)) break; if(gwBet(g,p)) dry++; }
-        if(dry>=2) add(40+dry*3, p, T([`${p}、${dry+1}節ぶりの的中`,`長かった…${p}に${dry+1}節ぶりの当たり`,`${p}、${dry}節の沈黙を破る`], pi(p), 'dry'),
+        if(dry>=2) add(40+dry*3, p, T([`${p}、${dry+1}節ぶりの的中`,`長かった…${p}に${dry+1}節ぶりの当たり`,`${p}、${dry}節の沈黙を破る`,`${p}、${dry+1}節ぶりに勝ちの味`], pi(p), 'dry'),
           `${p} が当てたのは ${dry+1}節ぶり。`);
       }
     });
+    /* MVP連続 */
+    const m0 = gwMvp(gw), m1 = gwMvp(prev.gw);
+    if(m0.mvp && m0.mvp===m1.mvp)
+      add(48, m0.mvp, T([`${m0.mvp}、2節連続MVP`,`${m0.mvp}、MVPを連覇`,`今節も${m0.mvp}、MVPが止まらん`], pi(m0.mvp), 'mvp2'),
+        `${m0.mvp} が前の節に続いて今節もMVP（${yen(m0.amt)}）。`);
     /* 因縁：今節も同じ相手から取った（前の節に続いて2節連続） */
     const flowOf = g => { const fl={}; betMatches().filter(f=>f.gw===g).forEach(f=>settleMatch(f.key).transfers.forEach(([l,w,a])=>{ fl[w+'>'+l]=(fl[w+'>'+l]||0)+a; })); return fl; };
     const nowF = flowOf(gw), preF = flowOf(prev.gw);
@@ -3996,7 +4053,7 @@ function buildPaper(gw, snaps){
       const n = net2(nowF,a,b);
       if(n>0 && net2(preF,a,b)>0 && (!rv || n>rv.n)) rv = {a,b,n};
     }));
-    if(rv) add(36, rv.a, T([`今節も${rv.a}が${rv.b}から奪う`,`${rv.b}は${rv.a}のカモか、2節連続`,`${rv.a}、${rv.b}をまたも食う`], pi(rv.a), 'rv'),
+    if(rv) add(36, rv.a, T([`今節も${rv.a}が${rv.b}から奪う`,`${rv.b}は${rv.a}のカモか、2節連続`,`${rv.a}、${rv.b}をまたも食う`,`${rv.a}の財布は${rv.b}製`,`${rv.b}、また${rv.a}に貢ぐ`], pi(rv.a), 'rv'),
       `${rv.a} は今節も ${rv.b} から差し引き ${yen(rv.n)}。天敵とカモの関係が固まってきた。`);
   }
 
@@ -4005,28 +4062,30 @@ function buildPaper(gw, snaps){
   const tops = PLAYERS.filter(p=>net[p]===best), lows = PLAYERS.filter(p=>net[p]===low);
   if(best>0 && tops.length===1){
     const p = tops[0];
-    add(50+best/200, p, T([`${p}、今節${yen(best)}の大勝`,`笑いが止まらん${p}、${yen(best)}`,`${p}がひとり勝ち`,`${p}、今節の主役`,`財布が重い${p}、${yen(best)}`]),
-      T([`今節のMVPは ${p}（${yen(best)}）。`,`今節いちばん稼いだのは ${p}（${yen(best)}）。`], 1));
+    add(50+best/200, p, T([`${p}、今節${yen(best)}の大勝`,`笑いが止まらん${p}、${yen(best)}`,`${p}がひとり勝ち`,`${p}、今節の主役`,`財布が重い${p}、${yen(best)}`,
+                           `${p}、今夜は焼肉か（${yen(best)}）`,`${p}の高笑いが聞こえる、${yen(best)}`,`今節は${p}の週`,`${p}、ペリカ回収業者に転身`]),
+      T([`今節のMVPは ${p}（${yen(best)}）。`,`今節いちばん稼いだのは ${p}（${yen(best)}）。`,`${p} が今節 ${yen(best)} を持って帰った。`], 1));
   }
   if(low<0 && lows.length===1){
     const p = lows[0];
-    add(30-low/200, p, T([`${p}、今節${yen(low)}の大敗`,`${p}に冷たい雨、${yen(low)}`,`踏んだり蹴ったりの${p}`,`${p}、今節は厄日`,`${p}の財布が泣いとる（${yen(low)}）`], 1),
-      T([`今節いちばん削られたのは ${p}（${yen(low)}）。`,`今節のワーストは ${p}（${yen(low)}）。`], 2));
+    add(30-low/200, p, T([`${p}、今節${yen(low)}の大敗`,`${p}に冷たい雨、${yen(low)}`,`踏んだり蹴ったりの${p}`,`${p}、今節は厄日`,`${p}の財布が泣いとる（${yen(low)}）`,
+                          `${p}、今節はATM役（${yen(low)}）`,`${p}、みんなにお年玉配る（${yen(low)}）`,`今節の募金係は${p}`,`${p}、今夜はもやし生活か`], 1),
+      T([`今節いちばん削られたのは ${p}（${yen(low)}）。`,`今節のワーストは ${p}（${yen(low)}）。`,`${p} は今節 ${yen(low)}。来節に期待したい。`], 2));
   }
 
   /* 連勝・連敗（数が増えるほど煽りが強くなる） */
   PLAYERS.forEach(p=>{
     if(s.w[p]>=3){
       const rec = s.prevBestW>=3 && s.w[p] > s.prevBestW;   /* 記録は3以上が既にあるときだけ */
-      add(40+s.w[p]*5+(rec?20:0), p, rec ? T([`${p}、${s.w[p]}連勝でバスク31新記録`,`${p}、${s.w[p]}連勝の新記録樹立`], pi(p), 'wrec')
+      add(40+s.w[p]*5+(rec?20:0), p, rec ? T([`${p}、${s.w[p]}連勝でバスク31新記録`,`${p}、${s.w[p]}連勝の新記録樹立`,`歴史を塗り替えた${p}、${s.w[p]}連勝`], pi(p), 'wrec')
                                          : streakHead(p, s.w[p], true, pi(p), T),
-        `${p} は ${s.w[p]}連勝中。`);
+        T([`${p} は ${s.w[p]}連勝中。`,`${p} は ${s.w[p]}連勝中。どこまで伸ばすか。`,`${p} は ${s.w[p]}連勝中。止めるのは誰や。`], pi(p), 'wsub'));
     }
     if(s.l[p]>=3){
       const rec = s.prevWorstL>=3 && s.l[p] > s.prevWorstL;
-      add(45+s.l[p]*5+(rec?20:0), p, rec ? T([`${p}、${s.l[p]}連敗の不名誉な新記録`,`${p}、${s.l[p]}連敗でワースト更新`], pi(p), 'lrec')
+      add(45+s.l[p]*5+(rec?20:0), p, rec ? T([`${p}、${s.l[p]}連敗の不名誉な新記録`,`${p}、${s.l[p]}連敗でワースト更新`,`誰も望んでない記録、${p}${s.l[p]}連敗`], pi(p), 'lrec')
                                          : streakHead(p, s.l[p], false, pi(p), T),
-        T([`${p} は ${s.l[p]}連敗中。そろそろ流れを変えたい。`,`${p} は ${s.l[p]}連敗中。お祓いが要るかもしれん。`], pi(p), 'lsub'));
+        T([`${p} は ${s.l[p]}連敗中。そろそろ流れを変えたい。`,`${p} は ${s.l[p]}連敗中。お祓いが要るかもしれん。`,`${p} は ${s.l[p]}連敗中。逆に全部逆張ったら勝てるんちゃう。`], pi(p), 'lsub'));
     }
   });
 
@@ -4034,7 +4093,7 @@ function buildPaper(gw, snaps){
   PLAYERS.forEach(p=>{
     const elig = ms.filter(f=>playersFor(f).includes(p));
     if(elig.length>=2 && elig.every(f=>!shownPicks(f.key)[p]))
-      add(22, p, T([`${p}、今節は全休`,`${p}、どこにも賭けず高みの見物`,`${p}の姿なし、今節は不参加`], pi(p), 'zen'),
+      add(22, p, T([`${p}、今節は全休`,`${p}、どこにも賭けず高みの見物`,`${p}の姿なし、今節は不参加`,`${p}、今節は観客席から`,`${p}、賭けずに勝ち（負けてないだけ）`], pi(p), 'zen'),
         `${p} は今節の指名試合に1つも賭けんかった。`);
   });
 
@@ -4044,8 +4103,8 @@ function buildPaper(gw, snaps){
     playersFor(f).forEach(p=>{ if(spPoints(spOf(f.key,p), sc)===3) (hits[p]=hits[p]||[]).push(f); }); });
   Object.keys(hits).forEach(p=>{
     const fs = hits[p], f = fs[0], sc = scoreOf(f.key);
-    add(fs.length>1 ? 65 : 46, p, fs.length>1 ? `${p}、スコア予想を${fs.length}試合ピタリ🎯`
-        : T([`${p}、スコア予想ピタリ🎯`,`🎯${p}、${sc.h}-${sc.a}を言い当てる`,`予言者${p}、スコア的中`], pi(p), 'sp'),
+    add(fs.length>1 ? 65 : 46, p, fs.length>1 ? T([`${p}、スコア予想を${fs.length}試合ピタリ🎯`,`${p}、予言者確定。${fs.length}試合スコア的中🎯`])
+        : T([`${p}、スコア予想ピタリ🎯`,`🎯${p}、${sc.h}-${sc.a}を言い当てる`,`予言者${p}、スコア的中`,`${p}、${sc.h}-${sc.a}を見てきたんか`,`${p}の水晶玉、${sc.h}-${sc.a}を映す🎯`], pi(p), 'sp'),
       `${mt(f)} の ${sc.h}-${sc.a} を ${p} がピタリ（スコア予想・お金は動かん）。`);
   });
 
@@ -4053,7 +4112,7 @@ function buildPaper(gw, snaps){
   const tv = PLAYERS.map(p=>s.tot[p]);
   const spread = Math.max(...tv) - Math.min(...tv);
   if(i>=2 && spread>0 && spread<=3000)
-    add(26, '#mix', T([`大混戦、首位から最下位まで${spread.toLocaleString()}差`,`団子レース、全員${spread.toLocaleString()}差の中`,`抜け出す者なし、大混戦`]),
+    add(26, '#mix', T([`大混戦、首位から最下位まで${spread.toLocaleString()}差`,`団子レース、全員${spread.toLocaleString()}差の中`,`抜け出す者なし、大混戦`,`まだ誰にでもチャンス、${spread.toLocaleString()}差の大接戦`]),
       `${PLAYERS.length}人の差はわずか ${spread.toLocaleString()}ペリカ。`);
 
   st.sort((a,b)=>b.pt-a.pt);
@@ -4078,8 +4137,8 @@ function buildPaper(gw, snaps){
 
   return { s, net, ms, voids, next,
     head: uniq[0] ? uniq[0].head : (voids===ms.length
-      ? T(['今節は全試合ノーゲーム、波風なし','全試合ノーゲーム、ペリカは1枚も動かず','意見が割れず、今節は全試合ノーゲーム'])
-      : T(['今節は大きな動きなし','嵐の前の静けさ','小競り合いに終わった今節','静かな節、順位も小動き'])),
+      ? T(['今節は全試合ノーゲーム、波風なし','全試合ノーゲーム、ペリカは1枚も動かず','意見が割れず、今節は全試合ノーゲーム','仲良し5人組、今節は全員同じ意見'])
+      : T(['今節は大きな動きなし','嵐の前の静けさ','小競り合いに終わった今節','静かな節、順位も小動き','今節は全員様子見','平和な節、記者は暇'])),
     lead: uniq[0] ? uniq[0].sub : '',
     subs: uniq.slice(1,4) };
 }
