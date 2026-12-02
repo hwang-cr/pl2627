@@ -1568,6 +1568,13 @@ function betMatches(){
   });
   return out.sort((a,b)=>a.ko-b.ko);
 }
+/* 票が割れんかった試合：開票後、2人以上が賭けて全員が同じ選択肢 */
+function unanimous(f){
+  if(!isLocked(f)) return false;
+  const picks = shownPicks(f.key);
+  const vs = PLAYERS.filter(p=>picks[p]).map(p=>picks[p]);
+  return vs.length>=2 && vs.every(v=>v===vs[0]);
+}
 function settleMatch(key){
   const picks = shownPicks(key);
   const res = resultOf(key);
@@ -1628,6 +1635,9 @@ function grandTotals(){
     const picks=shownPicks(f.key);
     const locked = isLocked(f);
     if(locked){ playersFor(f).forEach(p=>{ st[p].elig++; if(picks[p]) st[p].joined++; }); }
+    /* 不成立メーカー：自分の指名試合で票が割れんかった（全員が同じ選択肢）回数。
+       票が割れてて誰も当たらんかった不成立は数えへん */
+    if(locked && f.nomBy && st[f.nomBy]){ st[f.nomBy].nom++; if(unanimous(f)) st[f.nomBy].nvoid++; }
     /* 逆張り王：その選択肢を1人だけで張った回数。当たり外れは関係なし。
        開票済み（＝締切後）で、2人以上が賭けた試合だけ数える */
     if(locked){
@@ -1640,8 +1650,6 @@ function grandTotals(){
     }
     const r = settleMatch(f.key);
     if(r.pending) return;
-    /* 不成立メーカー：自分の指名試合が不成立（ノーゲーム）になった回数 */
-    if(f.nomBy && st[f.nomBy]){ st[f.nomBy].nom++; if(r.void) st[f.nomBy].nvoid++; }
     if(!r.void){
       PLAYERS.forEach(p=>{
         if(!picks[p]) return;
@@ -2503,14 +2511,14 @@ function viewMoney(){
         <span class="sub">1人で張った回数</span><span class="big">${st[p].lone}</span></div>`
     ).join('') + `</div>`;
   }
-  /* 不成立メーカー：自分の指名試合が不成立になった回数（同数なら不成立率が高い方が上） */
+  /* 不成立メーカー：自分の指名試合で票が割れんかった回数（同数なら率が高い方が上） */
   const nv = ACTIVE.filter(p=>st[p].nvoid>0).sort((a,b)=>st[b].nvoid-st[a].nvoid || (st[b].nvoid/st[b].nom)-(st[a].nvoid/st[a].nom));
   if(nv.length){
     const nvRk = p => 1 + nv.filter(q=>st[q].nvoid>st[p].nvoid).length;   /* 同じ回数は同じ順位 */
     html += `<div class="stc"><div class="stc-t">🫥 不成立メーカー</div>` + nv.map((p,i)=>
       `<div class="strow"><span class="rk">${nvRk(p)}</span>
         <span class="nm">${esc(p)}</span>
-        <span class="sub">指名${st[p].nom}試合中</span><span class="big">${st[p].nvoid}</span></div>`
+        <span class="sub">指名${st[p].nom}試合中・全員一致</span><span class="big">${st[p].nvoid}</span></div>`
     ).join('') + `</div>`;
   }
   const el = ACTIVE.filter(p=>st[p].elig>0);
@@ -3136,7 +3144,7 @@ function viewRules(){
     詳しくはメンバータブの📜 事件簿。<br><br>
     <b>新聞タブ</b>：節の指名試合が全部終わったら<b>週刊バスク新聞</b>が自動で発行される（記事はデータから自動で書かれる）。
     管理人が「編集長のひとこと」を1行だけ載せられる。アイコンから<b>異名</b>を登録しとくと、見出しでときどきその名前で呼ばれる。金は動かん。<br><br>
-    <b>収支・戦績タブ</b>：収支ランキング（勝ち越しは貯金、負け越しは借金で表示。収支が同じなら貯金が多い方が上）、収支の推移グラフ、天敵とカモ、不成立メーカー（自分の指名試合が不成立になった回数）、戦績スタッツ、節ごとのMVP、罰金がまとめて見れる。<br><br>
+    <b>収支・戦績タブ</b>：収支ランキング（勝ち越しは貯金、負け越しは借金で表示。収支が同じなら貯金が多い方が上）、収支の推移グラフ、天敵とカモ、不成立メーカー（自分の指名試合で全員が同じ選択肢に張って、票が割れんかった回数）、戦績スタッツ、節ごとのMVP、罰金がまとめて見れる。<br><br>
     <b>スコア予想</b>：指名された試合だけ、スコアを当てるおまけ。<b>お金は1ペリカも動かん。名誉だけ</b>。
     その試合に賭けてへん人も予想できる。<br>
     ・<b>ピタリ</b>（スコア完全一致）＝<b>3点＋🎯</b><br>
@@ -3920,7 +3928,7 @@ function buildPaper(gw, snaps){
   ms.forEach((f, k)=>{
     const r = settleMatch(f.key);
     if(r.pending) return;
-    if(r.void){ if(f.nomBy) fuseiritsu.push({ f, k }); return; }
+    if(r.void){ if(f.nomBy && unanimous(f)) fuseiritsu.push({ f, k }); return; }
     if(r.winners.length===1 && r.losers.length>=2) gyaku.push({ f, k, p:r.winners[0], n:r.losers.length, d:derbyOf(f) });
     else if(r.losers.length===1 && r.winners.length>=2) hitori.push({ f, k, p:r.losers[0], n:r.winners.length, d:derbyOf(f) });
     /* 指名した本人が外す */
@@ -3957,15 +3965,15 @@ function buildPaper(gw, snaps){
   }
 
   /* 不成立：指名した試合がノーゲームになった。シーズン通算の回数も出す（3回以上で「不成立メーカー」） */
-  const voidCount = (p, upto) => betMatches().filter(f=>f.gw<=upto && f.nomBy===p && (()=>{ const r=settleMatch(f.key); return !r.pending && r.void; })()).length;
+  const voidCount = (p, upto) => betMatches().filter(f=>f.gw<=upto && f.nomBy===p && unanimous(f)).length;
   const fbyP = {};
   fuseiritsu.forEach(x=>{ (fbyP[x.f.nomBy]=fbyP[x.f.nomBy]||[]).push(x); });
   Object.keys(fbyP).forEach(p=>{
     const xs = fbyP[p], c = voidCount(p, gw);
     add(24 + c*4, p,
       c>=3 ? T([`${p}、今季${c}回目の不成立。不成立メーカー襲名`,`また${p}か、指名試合が今季${c}回目の不成立`,`${p}の指名、今季${c}度目の空振り`,`不成立職人${p}、通算${c}回`], pi(p), 'void')
-           : T([`${p}の指名試合、まさかの不成立`,`${p}が選んだ試合、誰も割れず不成立`,`${p}の指名、ペリカ動かず`,`意見が割れず、${p}の指名試合は不成立`], pi(p), 'void'),
-      `${xs.map(x=>mt(x.f)).join('・')} は ${p} の指名で、不成立に。${p} の指名試合の不成立は今季 ${c}回目。`);
+           : T([`${p}の指名試合、全員一致で不成立`,`${p}が選んだ試合、誰も割れず不成立`,`${p}の指名、ペリカ動かず`,`意見が割れず、${p}の指名試合は不成立`], pi(p), 'void'),
+      `${xs.map(x=>mt(x.f)).join('・')} は ${p} の指名で、全員が同じ方に張って不成立に。${p} の指名試合で票が割れんかったのは今季 ${c}回目。`);
   });
 
   /* パーフェクト・全敗（その節に3試合以上賭けて全部当たり／全部外れ） */
