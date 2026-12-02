@@ -2512,8 +2512,9 @@ function viewMoney(){
     ).join('') + `</div>`;
   }
   /* 不成立メーカー：自分の指名試合で票が割れんかった回数（同数なら率が高い方が上） */
-  const nv = ACTIVE.filter(p=>st[p].nvoid>0).sort((a,b)=>st[b].nvoid-st[a].nvoid || (st[b].nvoid/st[b].nom)-(st[a].nvoid/st[a].nom));
-  if(nv.length){
+  /* 0回の人も一番下に出す（指名した試合がある人だけ） */
+  const nv = ACTIVE.filter(p=>st[p].nom>0).sort((a,b)=>st[b].nvoid-st[a].nvoid || (st[b].nvoid/st[b].nom)-(st[a].nvoid/st[a].nom));
+  if(nv.some(p=>st[p].nvoid>0)){
     const nvRk = p => 1 + nv.filter(q=>st[q].nvoid>st[p].nvoid).length;   /* 同じ回数は同じ順位 */
     html += `<div class="stc"><div class="stc-t">🫥 不成立メーカー</div>` + nv.map((p,i)=>
       `<div class="strow"><span class="rk">${nvRk(p)}</span>
