@@ -695,6 +695,20 @@ input,select{font-family:var(--body),'Noto Sans JP',sans-serif}
 .sp-rr .nm small{display:block;font-size:10px;font-weight:600;color:var(--grey);margin-top:2px}
 .sp-rr .pts{font-family:var(--disp);font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1}
 .sp-rr .pts i{font-style:normal;font-size:10px;font-weight:700;color:var(--grey);margin-left:2px}
+/* ネタバレ防止モード（端末ごと） */
+.nb-btn{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font-size:16px;
+  display:grid;place-items:center;cursor:pointer;padding:0;flex:none;margin-right:6px}
+.nb-btn.on{background:var(--purple);border-color:var(--purple)}
+.nb-bar{margin:10px 12px 0;padding:9px 12px;border-radius:10px;background:var(--purple);color:#fff;font-size:12px;
+  font-weight:700;display:flex;align-items:center;gap:8px}
+.nb-bar .sp0{flex:1}
+.nb-bar button{font-size:11px;font-weight:800;border:none;border-radius:12px;padding:5px 11px;background:var(--green-lt);color:var(--purple);cursor:pointer;flex:none}
+.nb-reveal{display:block;margin:12px 11px 0;padding:12px 0;width:calc(100% - 22px);border:1.5px dashed var(--purple);
+  border-radius:10px;background:#fff;color:var(--purple);font-weight:800;font-size:12.5px;cursor:pointer}
+.nb-lock{margin:30px 16px;padding:34px 18px;border-radius:16px;background:var(--panel);text-align:center}
+.nb-lock b{display:block;font-size:30px;margin-bottom:8px}
+.nb-lock p{font-size:13px;font-weight:700;color:var(--purple);line-height:1.7;margin:0 0 14px}
+.nb-lock button{font-size:12px;font-weight:800;border:none;border-radius:14px;padding:9px 16px;background:var(--purple);color:#fff;cursor:pointer}
 </style>
 </head>
 <body>
@@ -703,6 +717,7 @@ input,select{font-family:var(--body),'Noto Sans JP',sans-serif}
     <div class="mark" id="logoBox"></div>
     <div class="brand"><b>Premier League</b><i>2026/27</i></div>
     <div class="sp"></div>
+    <button class="nb-btn" id="nbBtn" title="ネタバレ防止">🙈</button>
     <span class="crew" id="crewTag">バスク31</span>
     <button class="chip-me none" id="meChip">誰？</button>
   </div>
@@ -892,6 +907,16 @@ const byKey = {}; FIXTURES.forEach(f=>byKey[f.key]=f);
 const fxOf = gw => FIXTURES.filter(f=>f.gw===gw).sort((x,y)=>x.ko-y.ko);
 
 let state = null, db = null, curGw = 1, curTab = 'match', tableMode = 'short', lastScrolledTab = null;
+/* ネタバレ防止：この端末だけの設定。オンの間は結果が分かる所を隠す */
+let nbOn = (()=>{ try{ return localStorage.getItem('plnote-nb')==='1'; }catch(e){ return false; } })();
+const nbOpen = new Set();   /* 「結果を見る」で開いた試合（端末内だけ） */
+const NB_TABS = ['table','money','record'];
+function setNb(on){
+  nbOn = on; nbOpen.clear();
+  try{ localStorage.setItem('plnote-nb', on?'1':'0'); }catch(e){}
+  toast(on ? '🙈 ネタバレ防止オン。結果は隠すで' : 'ネタバレ防止オフ'); render();
+}
+const nbHide = key => nbOn && !!scoreOf(key) && !nbOpen.has(key);
 let icons = {};       /* {名前: dataURL} 別ノードから読む */
 let sideDraft = {};   /* 年間予想の編集中の選択 */
 
@@ -1809,7 +1834,12 @@ function render(){
     if(onTab && onTab.scrollIntoView) onTab.scrollIntoView({inline:'nearest',block:'nearest'});
   }
   const v=document.getElementById('view');
-  if(curTab==='match') v.innerHTML = viewMatch();
+  const nbBtn=document.getElementById('nbBtn');
+  if(nbBtn) nbBtn.classList.toggle('on', nbOn);
+  const nbBar = nbOn ? `<div class="nb-bar">🙈 ネタバレ防止中（結果は隠してるで）<span class="sp0"></span><button data-nboff>オフにする</button></div>` : '';
+  const nbLock = nbOn && NB_TABS.includes(curTab);
+  if(nbLock) v.innerHTML = `<div class="nb-lock"><b>🙈</b><p>ネタバレ防止中や。<br>このタブは結果が分かるから隠してるで</p><button data-nboff>オフにして見る</button></div>`;
+  else if(curTab==='match') v.innerHTML = viewMatch();
   else if(curTab==='score') v.innerHTML = viewScore();
   else if(curTab==='table') v.innerHTML = viewTable();
   else if(curTab==='money') v.innerHTML = viewMoney();
@@ -1819,6 +1849,7 @@ function render(){
   else if(curTab==='members') v.innerHTML = viewMembers();
   else if(curTab==='rules') v.innerHTML = viewRules();
   else v.innerHTML = viewSeason();
+  if(nbBar) v.insertAdjacentHTML('afterbegin', nbBar);
   lastSig = timeSig();
   if(curTab==='club') cxDrawMap();
   bind();
@@ -1988,6 +2019,7 @@ function ticket(f, nomBy){
   const enc = (state.enc||{})[f.key] || {};
   const me = meNow();
   const r = settleMatch(f.key);
+  const nb = nbHide(f.key);   /* ネタバレ防止で結果を隠す */
 
   /* 締切前は暗号のまま。自分の選択だけ端末で復号して表示するため、
      ローカルに控えを持っておく（Firebaseには平文を置かん） */
@@ -2003,7 +2035,7 @@ function ticket(f, nomBy){
   });
 
   const dl = sc
-    ? `<div class="dl shut">記帳済み</div>`
+    ? `<div class="dl shut">${nb?'試合終了':'記帳済み'}</div>`
     : locked ? `<div class="dl shut">締切済み・開票</div>`
     : `<div class="dl" data-tdl="${f.key}">締切まで ${remain(deadlineOf(f)-Date.now())||'まもなく'}</div>`;
 
@@ -2014,8 +2046,8 @@ function ticket(f, nomBy){
   /* 選択肢ボタン。モードによって数が変わる */
   const picksHtml = `<div class="picks" style="grid-template-columns:repeat(${opts.length},1fr)">` +
     opts.map(v=>{
-      const on  = locked ? (res===v) : (mine===v);
-      const dim = locked && res && res!==v;
+      const on  = locked ? (!nb && res===v) : (mine===v);
+      const dim = locked && res && res!==v && !nb;
       const votes = locked ? `<span class="pct">${cnt[v]}票</span>` : '';
       const cc = optCrestCode(f.key, f, v);
       const bm = betCfg(f.key).mode;
@@ -2033,7 +2065,7 @@ function ticket(f, nomBy){
     if(locked){
       const v = picks[p];
       let mk = `<span class="mk">−</span>`;
-      if(v && res && !r.void) mk = r.winners.includes(p) ? `<span class="mk win">◎</span>` : `<span class="mk lose">✕</span>`;
+      if(v && res && !r.void && !nb) mk = r.winners.includes(p) ? `<span class="mk win">◎</span>` : `<span class="mk lose">✕</span>`;
       const label = v ? optLabel(f.key,f,v,true) : '不参加';
       /* 修正ボタンは管理人の画面にだけ出す（他の人には押しても使えんから邪魔なだけ） */
       /* 11/2〜 記帳後も管理人だけ直せる（自分の賭けは不可。履歴は全員に見える） */
@@ -2087,7 +2119,9 @@ function ticket(f, nomBy){
   }
 
   /* 結果・精算 */
-  if(sc){
+  if(sc && nb){
+    extra += `<button class="nb-reveal" data-nbopen="${f.key}">🙈 この試合の結果を見る</button>`;
+  } else if(sc){
     extra += `<div class="settled"><span class="score ${r.void?'void':''}">${sc.h} - ${sc.a}</span>
       <span style="font-size:11.5px;font-weight:700;color:var(--grey)">${esc(optLabel(f.key,f,res,true))}${r.void?'・ノーゲーム':''}</span></div>`;
     if(!r.void){
@@ -2282,7 +2316,8 @@ function viewScore(){
 
   const S = spStats();
   html += `<div class="divider"></div><div class="sec"><h2><span class="kick">RANKING</span>ランキング</h2></div><div style="height:8px"></div>`;
-  html += !S.any ? `<div class="empty">試合が終わったら点数がつくで</div>`
+  html += nbOn ? `<div class="empty">🙈 ネタバレ防止中やから点数は隠してるで</div>`
+    : !S.any ? `<div class="empty">試合が終わったら点数がつくで</div>`
     : `<div class="sp-rank">` + S.rows.map(r=>`<div class="sp-rr${r.rank===1?' top':''}">
         <span class="no">${r.rank}</span>${avatar(r.p,28)}
         <div class="nm"><b>${esc(r.p)}${spTitle(r.t)}</b><small>予想 ${r.n}試合 · 🎯 ${r.t} · 勝敗当たり ${r.w}</small></div>
@@ -2294,9 +2329,10 @@ function spCard(f){
   const me = meNow();
   const who = playersFor(f);
   const locked = isLocked(f);
-  const sc = scoreOf(f.key);
+  const nb = nbHide(f.key);
+  const sc = nb ? null : scoreOf(f.key);
   const dl = !locked ? `<span class="dl" data-tdl="${f.key}">締切まで ${remain(deadlineOf(f)-Date.now())||'まもなく'}</span>`
-    : sc ? `<span class="dl shut">試合終了</span>` : `<span class="dl shut">締切済み</span>`;
+    : (sc||nb) ? `<span class="dl shut">試合終了</span>` : `<span class="dl shut">締切済み</span>`;
   let h = `<div class="sp-card"><div class="sp-top">指名 <b>${esc(f.nomBy)}</b><span class="sp0"></span>${dl}</div>`;
   const line = mid => `<div class="sp-line"><div class="tn h">${esc(jp(f.h))}</div>${crest(f.h,24)}
     <div class="mid">${mid}</div>${crest(f.a,24)}<div class="tn">${esc(jp(f.a))}</div></div>`;
@@ -2333,6 +2369,7 @@ function spCard(f){
       return `<div class="sp-chip ${n===3?'p3':n===1?'p1':''}"><span class="nm">${esc(p)}</span>
         ${pr ? `<span class="sc">${pr.h}-${pr.a}</span>` : `<span class="sc none">なし</span>`}${pt}</div>`;
     }).join('') + `</div>`;
+    if(nb) h += `<button class="nb-reveal" data-nbopen="${f.key}" style="margin-bottom:12px">🙈 この試合の結果を見る</button>`;
   }
   return h + `</div>`;
 }
@@ -3186,7 +3223,11 @@ function viewRules(){
 
 /* ══════ 操作 ══════ */
 function bind(){
-  if(curTab==='record' || curTab==='money') bindRecord();
+  const nbLock = nbOn && NB_TABS.includes(curTab);
+  if(!nbLock && (curTab==='record' || curTab==='money')) bindRecord();
+  document.getElementById('nbBtn').onclick = ()=>setNb(!nbOn);
+  document.querySelectorAll('[data-nboff]').forEach(b=>b.onclick=()=>setNb(false));
+  document.querySelectorAll('[data-nbopen]').forEach(b=>b.onclick=()=>{ nbOpen.add(b.dataset.nbopen); render(); });
   document.querySelectorAll('[data-vh]').forEach(b=>b.onclick=()=>{
     const k=b.dataset.vh; vhOpen.has(k) ? vhOpen.delete(k) : vhOpen.add(k); render();
   });
