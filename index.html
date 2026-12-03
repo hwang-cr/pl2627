@@ -696,9 +696,6 @@ input,select{font-family:var(--body),'Noto Sans JP',sans-serif}
 .sp-rr .pts{font-family:var(--disp);font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1}
 .sp-rr .pts i{font-style:normal;font-size:10px;font-weight:700;color:var(--grey);margin-left:2px}
 /* ネタバレ防止モード（端末ごと） */
-.nb-btn{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font-size:16px;
-  display:grid;place-items:center;cursor:pointer;padding:0;flex:none;margin-right:6px}
-.nb-btn.on{background:var(--purple);border-color:var(--purple)}
 .nb-bar{margin:10px 12px 0;padding:9px 12px;border-radius:10px;background:var(--purple);color:#fff;font-size:12px;
   font-weight:700;display:flex;align-items:center;gap:8px}
 .nb-bar .sp0{flex:1}
@@ -717,7 +714,6 @@ input,select{font-family:var(--body),'Noto Sans JP',sans-serif}
     <div class="mark" id="logoBox"></div>
     <div class="brand"><b>Premier League</b><i>2026/27</i></div>
     <div class="sp"></div>
-    <button class="nb-btn" id="nbBtn" title="ネタバレ防止">🙈</button>
     <span class="crew" id="crewTag">バスク31</span>
     <button class="chip-me none" id="meChip">誰？</button>
   </div>
@@ -907,16 +903,20 @@ const byKey = {}; FIXTURES.forEach(f=>byKey[f.key]=f);
 const fxOf = gw => FIXTURES.filter(f=>f.gw===gw).sort((x,y)=>x.ko-y.ko);
 
 let state = null, db = null, curGw = 1, curTab = 'match', tableMode = 'short', lastScrolledTab = null;
-/* ネタバレ防止：この端末だけの設定。オンの間は結果が分かる所を隠す */
-let nbOn = (()=>{ try{ return localStorage.getItem('plnote-nb')==='1'; }catch(e){ return false; } })();
-const nbOpen = new Set();   /* 「結果を見る」で開いた試合（端末内だけ） */
+/* ネタバレ防止：終わった試合の結果は最初から隠す。「結果を見る」で開けた試合は端末に覚えとく。
+   キックオフから3日たった試合は自動で開く（そこまで来たらもうネタバレやない） */
 const NB_TABS = ['table','money','record'];
-function setNb(on){
-  nbOn = on; nbOpen.clear();
-  try{ localStorage.setItem('plnote-nb', on?'1':'0'); }catch(e){}
-  toast(on ? '🙈 ネタバレ防止オン。結果は隠すで' : 'ネタバレ防止オフ'); render();
-}
-const nbHide = key => nbOn && !!scoreOf(key) && !nbOpen.has(key);
+const NB_AUTO = 3*86400000;
+const nbOpen = new Set((()=>{ try{ return JSON.parse(localStorage.getItem('plnote-nbopen')||'[]'); }catch(e){ return []; } })());
+function nbSave(){ try{ localStorage.setItem('plnote-nbopen', JSON.stringify([...nbOpen])); }catch(e){} }
+function nbReveal(keys){ keys.forEach(k=>nbOpen.add(k)); nbSave(); render(); }
+const nbHide = key => {
+  if(!scoreOf(key) || nbOpen.has(key)) return false;
+  const f = byKey[key];
+  return !(f && Date.now() - f.ko > NB_AUTO);
+};
+/* まだ開けてない終わった試合（gw指定ならその節だけ） */
+const nbPending = gw => betMatches().filter(f=>(gw==null || f.gw===gw) && nbHide(f.key)).map(f=>f.key);
 let icons = {};       /* {名前: dataURL} 別ノードから読む */
 let sideDraft = {};   /* 年間予想の編集中の選択 */
 
@@ -1834,11 +1834,12 @@ function render(){
     if(onTab && onTab.scrollIntoView) onTab.scrollIntoView({inline:'nearest',block:'nearest'});
   }
   const v=document.getElementById('view');
-  const nbBtn=document.getElementById('nbBtn');
-  if(nbBtn) nbBtn.classList.toggle('on', nbOn);
-  const nbBar = nbOn ? `<div class="nb-bar">🙈 ネタバレ防止中（結果は隠してるで）<span class="sp0"></span><button data-nboff>オフにする</button></div>` : '';
-  const nbLock = nbOn && NB_TABS.includes(curTab);
-  if(nbLock) v.innerHTML = `<div class="nb-lock"><b>🙈</b><p>ネタバレ防止中や。<br>このタブは結果が分かるから隠してるで</p><button data-nboff>オフにして見る</button></div>`;
+  /* 試合・スコア予想タブ：この節に隠しとる試合があったら上に帯を出す */
+  const nbGw = (curTab==='match' || curTab==='score') ? nbPending(curGw) : [];
+  const nbBar = nbGw.length ? `<div class="nb-bar">🙈 結果は隠してるで（${nbGw.length}試合）<span class="sp0"></span><button data-nball="${curGw}">この節を全部見る</button></div>` : '';
+  const nbAll = NB_TABS.includes(curTab) ? nbPending() : [];
+  const nbLock = nbAll.length > 0;
+  if(nbLock) v.innerHTML = `<div class="nb-lock"><b>🙈</b><p>まだ見てない試合の結果が載ってるで（${nbAll.length}試合）。<br>見たら全部の結果が開くで</p><button data-nbunlock>見る</button></div>`;
   else if(curTab==='match') v.innerHTML = viewMatch();
   else if(curTab==='score') v.innerHTML = viewScore();
   else if(curTab==='table') v.innerHTML = viewTable();
@@ -2316,7 +2317,7 @@ function viewScore(){
 
   const S = spStats();
   html += `<div class="divider"></div><div class="sec"><h2><span class="kick">RANKING</span>ランキング</h2></div><div style="height:8px"></div>`;
-  html += nbOn ? `<div class="empty">🙈 ネタバレ防止中やから点数は隠してるで</div>`
+  html += nbPending().length ? `<div class="empty">🙈 まだ見てない試合があるから点数は隠してるで</div>`
     : !S.any ? `<div class="empty">試合が終わったら点数がつくで</div>`
     : `<div class="sp-rank">` + S.rows.map(r=>`<div class="sp-rr${r.rank===1?' top':''}">
         <span class="no">${r.rank}</span>${avatar(r.p,28)}
@@ -3223,11 +3224,11 @@ function viewRules(){
 
 /* ══════ 操作 ══════ */
 function bind(){
-  const nbLock = nbOn && NB_TABS.includes(curTab);
+  const nbLock = !!document.querySelector('[data-nbunlock]');
   if(!nbLock && (curTab==='record' || curTab==='money')) bindRecord();
-  document.getElementById('nbBtn').onclick = ()=>setNb(!nbOn);
-  document.querySelectorAll('[data-nboff]').forEach(b=>b.onclick=()=>setNb(false));
-  document.querySelectorAll('[data-nbopen]').forEach(b=>b.onclick=()=>{ nbOpen.add(b.dataset.nbopen); render(); });
+  document.querySelectorAll('[data-nbopen]').forEach(b=>b.onclick=()=>nbReveal([b.dataset.nbopen]));
+  document.querySelectorAll('[data-nball]').forEach(b=>b.onclick=()=>nbReveal(nbPending(+b.dataset.nball)));
+  document.querySelectorAll('[data-nbunlock]').forEach(b=>b.onclick=()=>nbReveal(nbPending()));
   document.querySelectorAll('[data-vh]').forEach(b=>b.onclick=()=>{
     const k=b.dataset.vh; vhOpen.has(k) ? vhOpen.delete(k) : vhOpen.add(k); render();
   });
