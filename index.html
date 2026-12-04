@@ -781,7 +781,10 @@ const ADMIN = 'さんふぁん';        /* 管理人（10/2引退→10/9復帰�
 const OLD_ADMIN = ADMIN;           /* 「誰が」が無い古いログの表示用 */
 const PLAYERS = ['りゅんで','さんふぁん','ふぁんさ','よんす','りき'];
 /* 引退：名前と過去の記録は残す。収支は固定、以降の指名・賭け・スタッツからは外す */
-const RETIRED = {};   /* 10/2〜10/9 はさんふぁんが引退中やった（その間に試合は無し）。10/9 復帰で空に */
+/* 10/2〜10/9 はさんふぁんが引退中やった（その間に試合は無し）。10/9 復帰で一回空に。
+   12/4 さんふぁん脱退。日本時間 12/4 10:30 より後にキックオフの試合からは外れる。
+   total を書かへん人は、それまでの成績＋清算（SETTLE）で収支が決まる */
+const RETIRED = { 'さんふぁん': { at: Date.UTC(2026,11,4,1,30), label:'脱退' } };
 const RETURNED = ['さんふぁん'];
 const RETURN_GW = 6;   /* 復帰した節。この節だけ試合カードに「電撃復帰」が出る */
 const isRetired = p => !!RETIRED[p];
@@ -791,10 +794,18 @@ const playersFor = f => PLAYERS.filter(p=>!isRetired(p) ||
   (f && (f.ko0!==undefined ? f.ko0 : f.ko) < RETIRED[p].at));
 /* 名前の横のラベル。暴言の罰金が1回でもあったら「暴言魔」（10/16〜）。
    「引退からの復帰」は10/16に外した（第6節の試合カードの「電撃復帰」は残す） */
-const rtag = p => isRetired(p) ? `<span class="rtag">引退</span>`
+const rtag = p => isRetired(p) ? `<span class="rtag">${esc(RETIRED[p].label||'引退')}</span>`
   : penList().some(x=>x.who===p && x.type==='abuse') ? `<span class="rtag bad">暴言魔</span>` : '';
 /* 年間予想：10/2 の話し合いで作り直し。優勝だけ残して3人で張る */
-const CHAMP_FIXED = { 'りゅんで':['ARS'], 'さんふぁん':['ARS'], 'ふぁんさ':['CHE'] };   /* 10/9 再修正。よんす・りきは不参加 */
+const CHAMP_FIXED = { 'りゅんで':['ARS'], 'ふぁんさ':['CHE'] };   /* 10/9 再修正。よんす・りきは不参加。12/4 さんふぁん脱退で外した */
+/* 脱退したときの清算（勝ち分から払う）。収支には入るけど、最終ボーナスの順位（リーグ戦だけ）には入れへん */
+const SETTLE = [
+  { at: Date.UTC(2026,11,4,1,30), from:'さんふぁん', to:'りゅんで', amt:10000 },
+  { at: Date.UTC(2026,11,4,1,30), from:'さんふぁん', to:'ふぁんさ', amt:10000 },
+  { at: Date.UTC(2026,11,4,1,30), from:'さんふぁん', to:'りき',     amt:7000 },
+];
+/* 管理人：12/4 さんふぁん脱退のあとは現役メンバー全員。自分のPINで操作して、誰がやったかはログに残る */
+const isAdmin = p => !!p && ACTIVE.includes(p);
 /* 最終ボーナス：リーグ戦（試合の賭け）だけの最終順位で、2〜5位が1位に払う */
 const BONUS_PER_RANK = 1000;
 /* LINEの罰金（10/10〜）：グループを自分で抜ける／誰かを消したら、違反した人が他の全員に1人1,000ずつ払う。
@@ -811,6 +822,7 @@ const SAGA = [
   ['10/2','さんふぁん、電撃引退。収支は−2,000で凍結、年間予想は優勝だけ残して作り直し、管理人不在で4人運営へ'],
   ['10/9','わずか1週間で電撃復帰🔥 管理人に返り咲き、優勝予想にもアーセナルで再参戦'],
   ['10/10','第6節から5人で再始動'],
+  ['12/4','さんふぁん、LINEでの揉め事のあと脱退。勝ち分から りゅんで・ふぁんさに1万、りきに7,000を清算。優勝予想からも外れて、管理人は現役4人に開放'],
 ];
 const SIDE_VOID = ['top4','relegation','scorer','sack'];
 const STAKE = 1000;
@@ -1094,21 +1106,11 @@ async function whoAmI(){
 }
 /* 管理人認証。投票用とは別の管理人PIN。返り値は操作した人（ログ用） */
 async function verifyAdmin(){
-  const stored = state.adminPin || null;
-  if(!stored){
-    const pin = await askPin(`管理人（${ADMIN}）PINを新規設定`,'投票用とは別の専用PIN');
-    if(pin===null) return false;
-    if(!/^\d{4,8}$/.test(pin)){ toast('数字4〜8桁でな'); return false; }
-    const h = await sha('admin:'+pin);
-    db.ref(`${ROOT}/adminPin`).set(h);
-    localStorage.setItem(ROOT+'-admin',h); toast('管理人PINを設定した'); return ADMIN;
-  }
-  if(localStorage.getItem(ROOT+'-admin')===stored) return ADMIN;
-  const pin = await askPin('管理人PINを入力',`${ADMIN} 本人確認`);
-  if(pin===null) return false;
-  const h = await sha('admin:'+pin);
-  if(h!==stored){ toast('管理人PINがちゃうで🚫'); return false; }
-  localStorage.setItem(ROOT+'-admin',h); return ADMIN;
+  /* 12/4〜 現役メンバーなら誰でも、自分のPINで管理人の操作ができる */
+  const me = meNow() || await pickWho(); if(!me) return false;
+  if(!isAdmin(me)){ toast('管理人の操作は現役メンバーだけやで'); return false; }
+  if(!(await verify(me))) return false;
+  return me;
 }
 
 /* ══════ 目隠し用の暗号化 ══════
@@ -1581,14 +1583,17 @@ function avatar(p, size, tap){
   return `<span class="av"${t}>${inner}${badge}</span>`;
 }
 
-const nomsOf = gw => (state.noms||{})['gw'+gw] || {};
+/* 脱退した人の指名は、脱退より後の試合なら無かったことにする */
+const nomLive = (p, key) => !isRetired(p) || ((byKey[key]||{}).ko||0) < RETIRED[p].at;
+const nomsOf = gw => { const o={}, n=(state.noms||{})['gw'+gw]||{};
+  Object.keys(n).forEach(p=>{ if(nomLive(p, n[p])) o[p]=n[p]; }); return o; };
 function betMatches(){
   const out=[];
   Object.keys(state.noms||{}).forEach(g=>{
     const gw = +String(g).replace('gw','');
     Object.keys(state.noms[g]||{}).forEach(p=>{
       const key = state.noms[g][p];
-      if(byKey[key]) out.push({ ...byKey[key], nomBy:p });
+      if(byKey[key] && nomLive(p, key)) out.push({ ...byKey[key], nomBy:p });
     });
   });
   return out.sort((a,b)=>a.ko-b.ko);
@@ -1700,10 +1705,11 @@ function grandTotals(){
   });
   const pd = penDelta();
   PLAYERS.forEach(p=>totals[p]+=pd[p]);
+  SETTLE.forEach(x=>{ if(x.from in totals && x.to in totals){ totals[x.from]-=x.amt; totals[x.to]+=x.amt; } });
   const bonus = state.seasonEnd ? finalBonus(league) : null;
   if(bonus) PLAYERS.forEach(p=>totals[p]+=bonus.delta[p]);
   /* 引退した人の収支は固定 */
-  Object.keys(RETIRED).forEach(p=>{ if(p in totals) totals[p]=RETIRED[p].total; });
+  Object.keys(RETIRED).forEach(p=>{ if(p in totals && typeof RETIRED[p].total==='number') totals[p]=RETIRED[p].total; });
   return { totals, rec, st, league, bonus };
 }
 /* LINEの罰金の記録（古い順）。払う相手は記録した時点の顔ぶれで固定してある */
@@ -1721,9 +1727,10 @@ function penDelta(){
    1位が複数なら山分け。全員1位なら動かん */
 function finalBonus(league){
   const delta={}, rank={}; PLAYERS.forEach(p=>delta[p]=0);
-  PLAYERS.forEach(p=>{ rank[p] = 1 + PLAYERS.filter(q=>league[q]>league[p]).length; });
-  const tops = PLAYERS.filter(p=>rank[p]===1);
-  const payers = PLAYERS.filter(p=>rank[p]>1);
+  /* 脱退・引退した人は順位に入れへん */
+  ACTIVE.forEach(p=>{ rank[p] = 1 + ACTIVE.filter(q=>league[q]>league[p]).length; });
+  const tops = ACTIVE.filter(p=>rank[p]===1);
+  const payers = ACTIVE.filter(p=>rank[p]>1);
   if(!payers.length) return { delta, rank, tops, pool:0 };
   let pool = 0;
   payers.forEach(p=>{ const a = rank[p]*BONUS_PER_RANK; delta[p]-=a; pool+=a; });
@@ -2070,7 +2077,7 @@ function ticket(f, nomBy){
       const label = v ? optLabel(f.key,f,v,true) : '不参加';
       /* 修正ボタンは管理人の画面にだけ出す（他の人には押しても使えんから邪魔なだけ） */
       /* 11/2〜 記帳後も管理人だけ直せる（自分の賭けは不可。履歴は全員に見える） */
-      const ovr = (me!==ADMIN || p===ADMIN) ? '' : `<button class="ovr" data-ovr="${f.key}" data-p="${esc(p)}">修正</button>`;
+      const ovr = (!isAdmin(me) || p===me) ? '' : `<button class="ovr" data-ovr="${f.key}" data-p="${esc(p)}">修正</button>`;
       /* 開票後は全員ぶん出す。中身がもう公開されとるから隠す意味がない。
          2回以上動かしとったら経過も並べる */
       const at = betAt(f.key, p);
@@ -2501,7 +2508,7 @@ function viewMoney(){
     <p>1試合 1,000ペリカ・年間予想・罰金も含む合計</p></div>`;
   if(bonus){
     html += `<div class="bonus">🏁 <b>最終ボーナス</b>（リーグ戦だけの順位）<br>` +
-      [...PLAYERS].sort((a,b)=>bonus.rank[a]-bonus.rank[b]).map(p=>{
+      [...ACTIVE].sort((a,b)=>bonus.rank[a]-bonus.rank[b]).map(p=>{
         const d=bonus.delta[p];
         return `${bonus.rank[p]}位 ${esc(p)}：${d>0?'+':''}${d.toLocaleString()}`;
       }).join('<br>') + `</div>`;
@@ -2619,12 +2626,19 @@ function viewMoney(){
     <p>LINEを抜ける・誰かを消す・暴言＝1回ごとに全員へ${PEN_STAKE.toLocaleString()}ずつ</p></div>`;
   html += pl.length ? `<div class="pen">` + [...pl].reverse().map(x=>{
     const n = (x.to||[]).filter(q=>q!==x.who).length;
-    const undo = meNow()===ADMIN ? `<button class="ovr" data-penundo="${esc(x.id)}">取消</button>` : '';
+    const undo = isAdmin(meNow()) ? `<button class="ovr" data-penundo="${esc(x.id)}">取消</button>` : '';
     return `<div class="pen-r">${avatar(x.who,24)}<div class="pen-x"><b>${esc(x.who)}</b>
       <small>${stamp(x.at)} · ${esc(penDesc(x))}</small>${x.note?`<span class="pen-note">${esc(x.note)}</span>`:''}</div>
       <span class="amt dn">−${(n*PEN_STAKE).toLocaleString()}</span>${undo}</div>`;
   }).join('') + `</div>` : `<div class="empty">まだ違反はないで</div>`;
-  if(meNow()===ADMIN) html += `<button class="pen-add" data-penadd="1">違反を記録する（管理人）</button>`;
+  if(isAdmin(meNow())) html += `<button class="pen-add" data-penadd="1">違反を記録する（管理人）</button>`;
+  /* 脱退の清算 */
+  if(SETTLE.length){
+    html += `<div class="divider"></div><div class="sec"><h2><span class="kick">SETTLEMENT</span>脱退の清算</h2>
+      <p>抜けた人が勝ち分から払った分。収支には入るけど、最終ボーナスの順位には入れへん</p></div>`;
+    html += `<div class="pen">` + SETTLE.map(x=>`<div class="pen-r">${avatar(x.from,24)}<div class="pen-x"><b>${esc(x.from)} → ${esc(x.to)}</b>
+      <small>${stamp(x.at)} · 脱退の清算</small></div><span class="amt">${x.amt.toLocaleString()}</span></div>`).join('') + `</div>`;
+  }
 
   return html;
 }
@@ -2642,7 +2656,7 @@ function viewMembers(){
       <span class="rec">${c&&CLUBS[c] ? esc(jp(c)) : '注目クラブ未選択'}</span></div>`;
   }).join('') + `</div>`;
   html += `<div class="divider"></div><div class="sec"><h2><span class="kick">CASE FILE</span>📜 事件簿</h2>
-    <p>第5節と第6節のあいだに起きたこと</p></div>
+    <p>これまでに起きたこと</p></div>
     <div class="saga">${SAGA.map(([d,t])=>`<div class="r"><span class="d">${esc(d)}</span><span>${esc(t)}</span></div>`).join('')}</div>`;
   html += `<div class="divider"></div><div class="sec"><h2><span class="kick">PIN RESET</span>PINリセット（管理人）</h2>
     <p>PINを忘れた人は管理人に言うてや。ログに残る</p>
@@ -3201,7 +3215,7 @@ function viewRules(){
     みんなの賭けを見てから書き換えるのは無理や。<br><br>
     <b>自己紹介</b>：メンバータブでアイコンをタップしたら本人が書ける（100字）。
     名前の下に吹き出しで出る。<br><br>
-    <b>指名の締切後の特例</b>：どうしても変えたいときは管理人（${esc(ADMIN)}）に頼む。
+    <b>指名の締切後の特例</b>：どうしても変えたいときは管理人（現役メンバーの誰でも）に頼む。
     指名を外す場合と、まだ指名しとらん人に枠だけ出す場合の両方できる。管理人が自分に枠を出すのもOK（ログに「自分に付与」と残る）。
     もらえるのは<b>特例枠</b>で、枠があるうちは
     <b>締切を過ぎた試合も自分で選び直せる</b>（賭けの締切前まで）。枠は1回使ったら消える。
@@ -3215,7 +3229,7 @@ function viewRules(){
     <b>キックオフ時刻</b>：TV放送の都合で日程はよく動く。管理人が「試合」タブの
     <b>⏱ キックオフ時刻を直す</b>から節ごとにまとめて修正する。直した内容はメンバータブのログに残る。<br><br>
     <b>PIN</b>：初めて自分の行を触るとき4〜8桁のPINを設定する。以降その行は本人しか触れん。
-    忘れたら管理人（${esc(ADMIN)}）にリセットしてもらえ。<br><br>
+    忘れたら管理人（現役メンバーの誰でも）にリセットしてもらえ。<br><br>
     <b>順位表</b>：入れたスコアから自動で計算される。1試合ずつ保存してもええから、
     延期があったらその試合だけ後で入れたらええ。
     指名された試合のスコアは賭けの精算にもそのまま使われる。
