@@ -794,7 +794,7 @@ const playersFor = f => PLAYERS.filter(p=>!isRetired(p) ||
   (f && (f.ko0!==undefined ? f.ko0 : f.ko) < RETIRED[p].at));
 /* 名前の横のラベル。暴言の罰金が1回でもあったら「暴言魔」（10/16〜）。
    「引退からの復帰」は10/16に外した（第6節の試合カードの「電撃復帰」は残す） */
-const rtag = p => isRetired(p) ? `<span class="rtag">${esc(RETIRED[p].label||'引退')}</span>`
+const rtag = p => isRetired(p) ? ''
   : penList().some(x=>x.who===p && x.type==='abuse') ? `<span class="rtag bad">暴言魔</span>` : '';
 /* 年間予想：10/2 の話し合いで作り直し。優勝だけ残して3人で張る */
 const CHAMP_FIXED = { 'りゅんで':['ARS'], 'ふぁんさ':['CHE'] };   /* 10/9 再修正。よんす・りきは不参加。12/4 さんふぁん脱退で外した */
@@ -822,7 +822,6 @@ const SAGA = [
   ['10/2','さんふぁん、電撃引退。収支は−2,000で凍結、年間予想は優勝だけ残して作り直し、管理人不在で4人運営へ'],
   ['10/9','わずか1週間で電撃復帰🔥 管理人に返り咲き、優勝予想にもアーセナルで再参戦'],
   ['10/10','第6節から5人で再始動'],
-  ['12/4','さんふぁん、LINEでの揉め事のあと脱退。りゅんで・ふぁんさ・りきに1万ずつ清算して、収支は−3,000で固定。優勝予想からも外れて、管理人は現役4人に開放'],
 ];
 const SIDE_VOID = ['top4','relegation','scorer','sack'];
 const STAKE = 1000;
@@ -2675,7 +2674,7 @@ function viewMoney(){
 function viewMembers(){
   let html = `<div class="sec"><h2><span class="kick">MEMBERS</span>メンバー</h2>
     <p>自己紹介と異名はアイコンをタップして本人が書ける。写真は右上の丸アイコン、注目クラブは年間予想タブから</p></div>`;
-  html += `<div class="tbl">` + PLAYERS.map(p=>{
+  html += `<div class="tbl">` + ACTIVE.map(p=>{
     const c = favOf(p);
     const bio = (state.bio||{})[p];
     return `<div class="mrow mrow-b${isRetired(p)?' retired':''}">${avatar(p,30,true)}
@@ -2683,9 +2682,6 @@ function viewMembers(){
       ${bio?`<span class="bi">${esc(bio)}</span>`:''}</div>
       <span class="rec">${c&&CLUBS[c] ? esc(jp(c)) : '注目クラブ未選択'}</span></div>`;
   }).join('') + `</div>`;
-  html += `<div class="divider"></div><div class="sec"><h2><span class="kick">CASE FILE</span>📜 事件簿</h2>
-    <p>これまでに起きたこと</p></div>
-    <div class="saga">${SAGA.map(([d,t])=>`<div class="r"><span class="d">${esc(d)}</span><span>${esc(t)}</span></div>`).join('')}</div>`;
   html += `<div class="divider"></div><div class="sec"><h2><span class="kick">PIN RESET</span>PINリセット（管理人）</h2>
     <p>PINを忘れた人は管理人に言うてや。ログに残る</p>
     <button class="kickbtn" id="pinReset">🔑 PINをリセットする</button></div>`;
