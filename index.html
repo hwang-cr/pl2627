@@ -784,7 +784,7 @@ const PLAYERS = ['りゅんで','さんふぁん','ふぁんさ','よんす','�
 /* 10/2〜10/9 はさんふぁんが引退中やった（その間に試合は無し）。10/9 復帰で一回空に。
    12/4 さんふぁん脱退。日本時間 12/4 10:30 より後にキックオフの試合からは外れる。
    total を書かへん人は、それまでの成績＋清算（SETTLE）で収支が決まる */
-const RETIRED = { 'さんふぁん': { at: Date.UTC(2026,11,4,1,30), label:'脱退', total:-3000 } };   /* 本人の希望で−3,000で固定（その分はりきに別で払う） */
+const RETIRED = { 'さんふぁん': { at: Date.UTC(2026,11,4,1,30), label:'脱退', total:-17000 } };   /* 4人に1万ずつ＋外した罰金4,000で−17,000で固定。その分はりきが預かる */
 const RETURNED = ['さんふぁん'];
 const RETURN_GW = 6;   /* 復帰した節。この節だけ試合カードに「電撃復帰」が出る */
 const isRetired = p => !!RETIRED[p];
@@ -803,6 +803,13 @@ const SETTLE = [
   { at: Date.UTC(2026,11,4,1,30), from:'さんふぁん', to:'りゅんで', amt:10000 },
   { at: Date.UTC(2026,11,4,1,30), from:'さんふぁん', to:'ふぁんさ', amt:10000 },
   { at: Date.UTC(2026,11,4,1,30), from:'さんふぁん', to:'りき',     amt:10000 },
+  { at: Date.UTC(2026,11,4,5,15), from:'さんふぁん', to:'よんす',   amt:10000 },
+];
+const SETTLE_NOTE = 'さんふぁんの−17,000は、りきが現金で預かり中。シーズン最後の精算でりきが回す';
+/* DBに書けへん分の罰金はここに固定で持つ（取消ボタンは出さへん） */
+const PEN_FIXED = [
+  { id:'fx1', fixed:true, at: Date.UTC(2026,11,4,0,57), who:'さんふぁん', type:'kick', target:'よんす',
+    to:['りゅんで','ふぁんさ','よんす','りき'], by:'さんふぁん' },
 ];
 /* 管理人：12/4 さんふぁん脱退のあとは現役メンバー全員。自分のPINで操作して、誰がやったかはログに残る */
 const isAdmin = p => !!p && ACTIVE.includes(p);
@@ -1740,7 +1747,7 @@ function grandTotals(){
   return { totals, rec, st, league, bonus };
 }
 /* LINEの罰金の記録（古い順）。払う相手は記録した時点の顔ぶれで固定してある */
-const penList = () => Object.keys(state.pen||{}).map(id=>({id, ...state.pen[id]}))
+const penList = () => Object.keys(state.pen||{}).map(id=>({id, ...state.pen[id]})).concat(PEN_FIXED)
   .filter(x=>x.who && PEN_TYPE[x.type]).sort((a,b)=>a.at-b.at);
 function penDelta(){
   const d={}; PLAYERS.forEach(p=>d[p]=0);
@@ -2653,7 +2660,7 @@ function viewMoney(){
     <p>LINEを抜ける・誰かを消す・暴言＝1回ごとに全員へ${PEN_STAKE.toLocaleString()}ずつ</p></div>`;
   html += pl.length ? `<div class="pen">` + [...pl].reverse().map(x=>{
     const n = (x.to||[]).filter(q=>q!==x.who).length;
-    const undo = isAdmin(meNow()) ? `<button class="ovr" data-penundo="${esc(x.id)}">取消</button>` : '';
+    const undo = (isAdmin(meNow()) && !x.fixed) ? `<button class="ovr" data-penundo="${esc(x.id)}">取消</button>` : '';
     return `<div class="pen-r">${avatar(x.who,24)}<div class="pen-x"><b>${esc(x.who)}</b>
       <small>${stamp(x.at)} · ${esc(penDesc(x))}</small>${x.note?`<span class="pen-note">${esc(x.note)}</span>`:''}</div>
       <span class="amt dn">−${(n*PEN_STAKE).toLocaleString()}</span>${undo}</div>`;
@@ -2664,7 +2671,8 @@ function viewMoney(){
     html += `<div class="divider"></div><div class="sec"><h2><span class="kick">SETTLEMENT</span>脱退の清算</h2>
       <p>抜けた人が払った分。収支には入るけど、最終ボーナスの順位には入れへん</p></div>`;
     html += `<div class="pen">` + SETTLE.map(x=>`<div class="pen-r">${avatar(x.from,24)}<div class="pen-x"><b>${esc(x.from)} → ${esc(x.to)}</b>
-      <small>${stamp(x.at)} · 脱退の清算</small></div><span class="amt">${x.amt.toLocaleString()}</span></div>`).join('') + `</div>`;
+      <small>${stamp(x.at)} · 脱退の清算</small></div><span class="amt">${x.amt.toLocaleString()}</span></div>`).join('')
+      + (SETTLE_NOTE ? `<div class="pen-r"><div class="pen-x"><small>💴 ${esc(SETTLE_NOTE)}</small></div></div>` : '') + `</div>`;
   }
 
   return html;
