@@ -784,7 +784,7 @@ const PLAYERS = ['りゅんで','さんふぁん','ふぁんさ','よんす','�
 /* 10/2〜10/9 はさんふぁんが引退中やった（その間に試合は無し）。10/9 復帰で一回空に。
    12/4 さんふぁん脱退。日本時間 12/4 10:30 より後にキックオフの試合からは外れる。
    total を書かへん人は、それまでの成績＋清算（SETTLE）で収支が決まる */
-const RETIRED = { 'さんふぁん': { at: Date.UTC(2026,11,4,1,30), label:'脱退' } };
+const RETIRED = { 'さんふぁん': { at: Date.UTC(2026,11,4,1,30), label:'脱退', total:-3000 } };   /* 本人の希望で−3,000で固定（その分はりきに別で払う） */
 const RETURNED = ['さんふぁん'];
 const RETURN_GW = 6;   /* 復帰した節。この節だけ試合カードに「電撃復帰」が出る */
 const isRetired = p => !!RETIRED[p];
@@ -802,7 +802,7 @@ const CHAMP_FIXED = { 'りゅんで':['ARS'], 'ふぁんさ':['CHE'] };   /* 10/
 const SETTLE = [
   { at: Date.UTC(2026,11,4,1,30), from:'さんふぁん', to:'りゅんで', amt:10000 },
   { at: Date.UTC(2026,11,4,1,30), from:'さんふぁん', to:'ふぁんさ', amt:10000 },
-  { at: Date.UTC(2026,11,4,1,30), from:'さんふぁん', to:'りき',     amt:7000 },
+  { at: Date.UTC(2026,11,4,1,30), from:'さんふぁん', to:'りき',     amt:10000 },
 ];
 /* 管理人：12/4 さんふぁん脱退のあとは現役メンバー全員。自分のPINで操作して、誰がやったかはログに残る */
 const isAdmin = p => !!p && ACTIVE.includes(p);
@@ -822,7 +822,7 @@ const SAGA = [
   ['10/2','さんふぁん、電撃引退。収支は−2,000で凍結、年間予想は優勝だけ残して作り直し、管理人不在で4人運営へ'],
   ['10/9','わずか1週間で電撃復帰🔥 管理人に返り咲き、優勝予想にもアーセナルで再参戦'],
   ['10/10','第6節から5人で再始動'],
-  ['12/4','さんふぁん、LINEでの揉め事のあと脱退。勝ち分から りゅんで・ふぁんさに1万、りきに7,000を清算。優勝予想からも外れて、管理人は現役4人に開放'],
+  ['12/4','さんふぁん、LINEでの揉め事のあと脱退。りゅんで・ふぁんさ・りきに1万ずつ清算して、収支は−3,000で固定。優勝予想からも外れて、管理人は現役4人に開放'],
 ];
 const SIDE_VOID = ['top4','relegation','scorer','sack'];
 const STAKE = 1000;
@@ -2635,7 +2635,7 @@ function viewMoney(){
   /* 脱退の清算 */
   if(SETTLE.length){
     html += `<div class="divider"></div><div class="sec"><h2><span class="kick">SETTLEMENT</span>脱退の清算</h2>
-      <p>抜けた人が勝ち分から払った分。収支には入るけど、最終ボーナスの順位には入れへん</p></div>`;
+      <p>抜けた人が払った分。収支には入るけど、最終ボーナスの順位には入れへん</p></div>`;
     html += `<div class="pen">` + SETTLE.map(x=>`<div class="pen-r">${avatar(x.from,24)}<div class="pen-x"><b>${esc(x.from)} → ${esc(x.to)}</b>
       <small>${stamp(x.at)} · 脱退の清算</small></div><span class="amt">${x.amt.toLocaleString()}</span></div>`).join('') + `</div>`;
   }
