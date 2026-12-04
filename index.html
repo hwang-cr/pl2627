@@ -1583,6 +1583,34 @@ function avatar(p, size, tap){
   return `<span class="av"${t}>${inner}${badge}</span>`;
 }
 
+/* 脱退した人の、脱退より後の試合のデータをDBから消す（誰かがアプリを開いたら1回走る）。
+   指名した試合は賭けの種類・票・コメント・スコア予想まで丸ごと、他の人の試合は本人の票だけ。
+   過去の試合とアイコンはそのまま */
+let purgeDone = false;
+function purgeLeft(){
+  if(purgeDone || !db) return;
+  const up = {};
+  const later = (key, p) => byKey[key] && byKey[key].ko >= RETIRED[p].at;
+  Object.keys(RETIRED).forEach(p=>{
+    if(typeof RETIRED[p].at !== 'number') return;
+    Object.keys(state.noms||{}).forEach(g=>{
+      const key = (state.noms[g]||{})[p];
+      if(!key || !later(key,p)) return;
+      up[`${ROOT}/noms/${g}/${p}`] = null;
+      ['bet','enc','picks','fix','ovr','note','cmt','betat','hist','sp'].forEach(n=>{
+        if((state[n]||{})[key] !== undefined) up[`${ROOT}/${n}/${key}`] = null;
+      });
+    });
+    ['enc','picks','betat','hist','sp'].forEach(n=>{
+      Object.keys(state[n]||{}).forEach(key=>{
+        /* 丸ごと消す試合と道筋がかぶると更新ごと弾かれるから飛ばす */
+        if(!(`${ROOT}/${n}/${key}` in up) && later(key,p) && (state[n][key]||{})[p] !== undefined) up[`${ROOT}/${n}/${key}/${p}`] = null;
+      });
+    });
+  });
+  purgeDone = true;
+  if(Object.keys(up).length) db.ref().update(up);
+}
 /* 脱退した人の指名は、脱退より後の試合なら無かったことにする */
 const nomLive = (p, key) => !isRetired(p) || ((byKey[key]||{}).ko||0) < RETIRED[p].at;
 const nomsOf = gw => { const o={}, n=(state.noms||{})['gw'+gw]||{};
@@ -4389,6 +4417,7 @@ function bindRecord(){
     document.getElementById('loading').style.display='none';
     document.getElementById('app').style.display='block';
     pruneLocalPicks();
+    purgeLeft();
     await autoReveal();
     await syncMyPicks();
     const ae=document.activeElement;
