@@ -2551,7 +2551,7 @@ function viewMoney(){
 
   /* 戦績 */
   html += `<div class="divider"></div><div class="sec"><h2><span class="kick">STATS</span>戦績スタッツ</h2><p></p></div>`;
-  const bet = ACTIVE.filter(p=>st[p].bet>0);
+  const bet = PLAYERS.filter(p=>st[p].bet>0);
   if(bet.length){
     const hr=[...bet].sort((a,b)=>(st[b].hit/st[b].bet)-(st[a].hit/st[a].bet)||st[b].bet-st[a].bet);
     html += `<div class="stc"><div class="stc-t">🎯 的中率</div>` + hr.map((p,i)=>{
@@ -2560,22 +2560,22 @@ function viewMoney(){
       return `<div class="strow"><span class="rk">${i+1}</span><span class="nm">${esc(p)}</span>
         <span class="sub">${s.hit}/${s.bet}</span><span class="big">${r}%</span>${fire}</div>`;
     }).join('') + `</div>`;
-    const bs=Math.max(0,...ACTIVE.map(p=>st[p].best));
+    const bs=Math.max(0,...PLAYERS.map(p=>st[p].best));
     if(bs>=2){
-      const hold=ACTIVE.filter(p=>st[p].best===bs);
+      const hold=PLAYERS.filter(p=>st[p].best===bs);
       html += `<div class="stc"><div class="stc-t">⚡ 最高連勝</div>
         <div class="strow"><span class="nm">${hold.map(esc).join('、')}</span><span class="big">${bs}</span></div></div>`;
     }
-    const wl=Math.max(0,...ACTIVE.map(p=>st[p].worstL));
+    const wl=Math.max(0,...PLAYERS.map(p=>st[p].worstL));
     if(wl>=2){
-      const hold=ACTIVE.filter(p=>st[p].worstL===wl);
+      const hold=PLAYERS.filter(p=>st[p].worstL===wl);
       html += `<div class="stc"><div class="stc-t">🥶 最高連敗</div>
         <div class="strow"><span class="nm">${hold.map(esc).join('、')}</span><span class="big">${wl}</span></div></div>`;
     }
 
   }
   /* 逆張り王：1人だけ違うとこに張った回数。当たり外れは関係なし */
-  const lone = ACTIVE.filter(p=>st[p].lone>0).sort((a,b)=>st[b].lone-st[a].lone);
+  const lone = PLAYERS.filter(p=>st[p].lone>0).sort((a,b)=>st[b].lone-st[a].lone);
   if(lone.length){
     html += `<div class="stc"><div class="stc-t">😎 逆張り王</div>` + lone.map((p,i)=>
       `<div class="strow"><span class="rk">${i+1}</span>
@@ -2585,7 +2585,7 @@ function viewMoney(){
   }
   /* 不成立メーカー：自分の指名試合で票が割れんかった回数（同数なら率が高い方が上） */
   /* 0回の人も一番下に出す（指名した試合がある人だけ） */
-  const nv = ACTIVE.filter(p=>st[p].nom>0).sort((a,b)=>st[b].nvoid-st[a].nvoid || (st[b].nvoid/st[b].nom)-(st[a].nvoid/st[a].nom));
+  const nv = PLAYERS.filter(p=>st[p].nom>0).sort((a,b)=>st[b].nvoid-st[a].nvoid || (st[b].nvoid/st[b].nom)-(st[a].nvoid/st[a].nom));
   if(nv.some(p=>st[p].nvoid>0)){
     const nvRk = p => 1 + nv.filter(q=>st[q].nvoid>st[p].nvoid).length;   /* 同じ回数は同じ順位 */
     html += `<div class="stc"><div class="stc-t">🫥 不成立メーカー</div>` + nv.map((p,i)=>
@@ -2594,7 +2594,7 @@ function viewMoney(){
         <span class="sub">指名${st[p].nom}試合中・全員一致</span><span class="big">${st[p].nvoid}</span></div>`
     ).join('') + `</div>`;
   }
-  const el = ACTIVE.filter(p=>st[p].elig>0);
+  const el = PLAYERS.filter(p=>st[p].elig>0);
   if(el.length){
     const pr=[...el].sort((a,b)=>(st[b].joined/st[b].elig)-(st[a].joined/st[a].elig));
     html += `<div class="stc"><div class="stc-t">🙋 参加率</div>` + pr.map((p,i)=>{
@@ -2608,7 +2608,7 @@ function viewMoney(){
   /* MVP：獲得数ランキング → 節ごとの一覧 */
   html += `<div class="divider"></div><div class="sec"><h2><span class="kick">MATCHWEEK MVP</span>節ごとのMVP</h2>
     <p>その節で一番稼いだ人がMVP。取った回数を競う</p></div>`;
-  const mv = ACTIVE.filter(p=>st[p].mvp>0).sort((a,b)=>st[b].mvp-st[a].mvp);
+  const mv = PLAYERS.filter(p=>st[p].mvp>0).sort((a,b)=>st[b].mvp-st[a].mvp);
   if(mv.length){
     html += `<div class="stc"><div class="stc-t">🏆 MVP獲得数</div>` + mv.map((p,i)=>
       `<div class="strow"><span class="rk">${i+1}</span>
