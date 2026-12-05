@@ -800,6 +800,11 @@ const BONUS_PER_RANK = 1000;
 /* LINEの罰金（10/10〜）：グループを自分で抜ける／誰かを消したら、違反した人が他の全員に1人1,000ずつ払う。
    収支には入るけど、最終ボーナスの順位（リーグ戦だけ）には入れへん */
 const PEN_STAKE = 1000;
+/* シーズン後に別で精算する罰金。収支・順位・最終ボーナスには入れへん（12/5 復帰のときに決めた分） */
+const LATER_PEN = [
+  { at: Date.UTC(2026,11,4,0,57), who:'さんふぁん', why:'LINEからよんすを外した' },
+  { at: Date.UTC(2026,11,4,0,56), who:'よんす',     why:'暴言' },
+];
 const PEN_TYPE = { leave:'自分からLINEグループを抜けた', kick:'誰かをLINEグループから消した', abuse:'暴言' };   /* 暴言は10/16〜 */
 /* 罰金1件の中身を1行で（暴言は相手と言葉も） */
 const penDesc = x => x.type==='abuse'
@@ -2625,6 +2630,20 @@ function viewMoney(){
       <span class="amt dn">−${(n*PEN_STAKE).toLocaleString()}</span>${undo}</div>`;
   }).join('') + `</div>` : `<div class="empty">まだ違反はないで</div>`;
   if(meNow()===ADMIN) html += `<button class="pen-add" data-penadd="1">違反を記録する（管理人）</button>`;
+  /* シーズン後に精算する分 */
+  if(LATER_PEN.length){
+    const net={}; PLAYERS.forEach(p=>net[p]=0);
+    LATER_PEN.forEach(x=>PLAYERS.filter(q=>q!==x.who).forEach(q=>{ net[q]+=PEN_STAKE; net[x.who]-=PEN_STAKE; }));
+    html += `<div class="divider"></div><div class="sec"><h2><span class="kick">LATER</span>シーズン後に精算</h2>
+      <p>12/5に決めた罰金。収支ランキングと最終ボーナスには入れへん。シーズンが終わったら、これだけ別で精算する</p></div>`;
+    html += `<div class="pen">` + LATER_PEN.map(x=>{
+      const n = PLAYERS.filter(q=>q!==x.who).length;
+      return `<div class="pen-r">${avatar(x.who,24)}<div class="pen-x"><b>${esc(x.who)}</b>
+        <small>${stamp(x.at)} · ${esc(x.why)}（他の${n}人に${PEN_STAKE.toLocaleString()}ずつ）</small></div>
+        <span class="amt dn">−${(n*PEN_STAKE).toLocaleString()}</span></div>`;
+    }).join('')
+    + `<div class="pen-r"><div class="pen-x"><small>差し引き：${PLAYERS.map(p=>`${esc(p)} ${net[p]>0?'+':net[p]<0?'−':''}${Math.abs(net[p]).toLocaleString()}`).join(' / ')}</small></div></div></div>`;
+  }
 
   return html;
 }
