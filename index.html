@@ -706,6 +706,19 @@ input,select{font-family:var(--body),'Noto Sans JP',sans-serif}
 .nb-lock b{display:block;font-size:30px;margin-bottom:8px}
 .nb-lock p{font-size:13px;font-weight:700;color:var(--purple);line-height:1.7;margin:0 0 14px}
 .nb-lock button{font-size:12px;font-weight:800;border:none;border-radius:14px;padding:9px 16px;background:var(--purple);color:#fff;cursor:pointer}
+/* 不成立のやり直し（再投票） */
+.redo{margin:10px 11px 0;border-radius:12px;background:#FFF4D6;border:1.5px solid #F2C14E;padding:11px 12px;color:#5a3d00}
+.redo b.t{display:block;font-size:13px;font-weight:800;margin-bottom:4px}
+.redo p{margin:0;font-size:11.5px;font-weight:600;line-height:1.6}
+.redo .btns{display:flex;gap:8px;margin-top:10px}
+.redo .btns button{flex:1;border:none;border-radius:10px;padding:10px 6px;font-weight:800;font-size:12px;cursor:pointer}
+.redo .b1{background:var(--purple);color:#fff}
+.redo .b2{background:#fff;color:var(--purple);box-shadow:inset 0 0 0 1.5px var(--purple)}
+.redo .wait{margin-top:8px;font-size:11px;font-weight:700;color:#8a6500}
+.r2tag{display:inline-block;font-size:10px;font-weight:800;background:#F2C14E;color:#5a3d00;border-radius:10px;padding:2px 8px;margin-left:6px;vertical-align:1px}
+.r1log{margin:10px 11px 0;border-radius:10px;background:var(--panel);padding:9px 11px;font-size:11px;color:var(--purple-2)}
+.r1log summary{font-weight:800;cursor:pointer;color:var(--purple)}
+.r1log div{margin-top:6px;line-height:1.7;font-weight:600}
 </style>
 </head>
 <body>
@@ -1350,7 +1363,51 @@ const sideCache = {};
 const revealCache = {};
 /* その試合の確定した選択（開票後）。
    優先順位：管理人の修正 > 原本の復号結果 > 旧データのpicks（過去分の互換） */
+/* ── 不成立のやり直し ──
+   開票（KO15分前）で全員一致やったら、指名した人がキックオフまでに1回だけ条件を決め直せる。
+   redo/{key} = { at, by, same, r1:{1回目の票（公開済み）}, r1bet:{1回目の条件} }
+   再投票の票は enc2/{key}/{who}（目隠し・スロット key#2）。キックオフで開票。
+   同じ条件なら1回目の票を引き継いで、張り替えた人の分だけ上書き（'X' は取り消し） */
+const redoOf = key => (state.redo||{})[key] || null;
+const r2Slot = key => key + '#2';
+const r2Open = f => !!redoOf(f.key) && Date.now() < f.ko;
+const revealCache2 = {};
+function canRedo(f){
+  return isLocked(f) && !redoOf(f.key) && !scoreOf(f.key) && Date.now() < f.ko && unanimous(f);
+}
+/* 1回目の条件で表示名を出す（記録用） */
+function withCfg(key, cfg, fn){
+  state.bet = state.bet || {};
+  const keep = state.bet[key];
+  state.bet[key] = cfg;
+  try{ return fn(); } finally { if(keep===undefined) delete state.bet[key]; else state.bet[key] = keep; }
+}
+/* 再投票中、自分の今の選択 */
+function myR2(key, me){
+  const rd = redoOf(key); if(!rd || !me) return null;
+  const lp = localPick(r2Slot(key), me);
+  if(lp === 'X') return null;
+  if(lp) return lp;
+  return rd.same ? ((rd.r1||{})[me] || null) : null;
+}
 function shownPicks(key){
+  const rd = redoOf(key);
+  if(rd){
+    const f = byKey[key];
+    /* 再投票中は1回目の票（もう公開済み）を返す */
+    if(!f || Date.now() < f.ko) return { ...(rd.r1||{}) };
+    /* キックオフ後は再投票の票 */
+    const out = {};
+    const dec = revealCache2[key] || {};
+    const fix = (state.fix||{})[key] || {};
+    playersFor(f).forEach(p=>{
+      let v = dec[p] !== undefined && dec[p] !== null ? dec[p] : (rd.same ? ((rd.r1||{})[p] || null) : null);
+      if(v === 'X') v = null;
+      if(fix[p] !== undefined) v = (fix[p]==='X' ? null : fix[p]);
+      if(v && validPick(key, v)) out[p] = v;
+    });
+    return out;
+  }
   const out = {};
   const old = (state.picks||{})[key] || {};      /* 昔のバージョンが書いた分 */
   const dec = revealCache[key] || {};
@@ -1378,6 +1435,17 @@ async function autoReveal(){
         if(revealCache[key][who] !== undefined) continue;   /* 復号は1回だけ */
         const v = await unseal(key, who, enc[key][who]);
         revealCache[key][who] = (v && validPick(key, v)) ? v : null;
+      }
+    }
+    /* 再投票の票はキックオフで開票 */
+    const enc2 = state.enc2 || {};
+    for(const key of Object.keys(enc2)){
+      const f = byKey[key]; if(!f || Date.now() < f.ko || !redoOf(key)) continue;
+      if(!revealCache2[key]) revealCache2[key] = {};
+      for(const who of Object.keys(enc2[key]||{})){
+        if(revealCache2[key][who] !== undefined) continue;
+        const v = await unseal(r2Slot(key), who, enc2[key][who]);
+        revealCache2[key][who] = (v==='X' || (v && validPick(key, v))) ? v : null;
       }
     }
     /* 変更履歴も同じく開票後に復号。中身は暗号のままFirebaseに残っとる */
@@ -1815,6 +1883,11 @@ function tickText(){
     const r = remain(deadlineOf(f)-Date.now());
     if(r) el.textContent = '締切まで '+r;
   });
+  document.querySelectorAll('[data-tdl2]').forEach(el=>{
+    const f = byKey[el.dataset.tdl2]; if(!f) return;
+    const r = remain(f.ko-Date.now());
+    if(r) el.textContent = '再投票 締切まで '+r;
+  });
   const sh = document.querySelector('[data-sdl]');
   if(sh) sh.textContent = '締切まで '+(remain(SEASON_LOCK-Date.now())||'まもなく');
 }
@@ -2018,6 +2091,7 @@ function viewMatch(){
 }
 const vhOpen = new Set();   /* 経過を開いとる行（端末内だけ） */
 function ticket(f, nomBy){
+  if(r2Open(f)) return ticketR2(f, nomBy);
   const locked = isLocked(f);
   const sc = scoreOf(f.key);
   const res = resultOf(f.key);
@@ -2124,6 +2198,20 @@ function ticket(f, nomBy){
     extra += `<div class="blind">🔒 締切までは誰がどこに賭けたか<b>完全非公開</b>。見えるのは自分の選択と投票数だけ（${voted}/${who.length}人）。</div>`;
   }
 
+  /* 全員一致：指名した人が条件を決め直せる（キックオフまで・1回だけ） */
+  if(canRedo(f)){
+    extra += (me && nomBy && me===nomBy)
+      ? `<div class="redo"><b class="t">⚠️ 全員一致やから、このままやと不成立</b>
+          <p>キックオフ（${hhmm(f.ko)}）までに条件を決め直せる。やり直しは1回だけ。何もせんかったら不成立のまま。</p>
+          <div class="btns"><button class="b1" data-redo="${f.key}" data-same="1">同じ条件で再投票</button>
+          <button class="b2" data-redo="${f.key}" data-same="0">条件を変えて再投票</button></div></div>`
+      : `<div class="redo"><b class="t">⚠️ 全員一致やから、このままやと不成立</b>
+          <p>${esc(nomBy||'指名した人')}がキックオフ（${hhmm(f.ko)}）までに条件を決め直せる。何もせんかったら不成立のまま。</p>
+          <div class="wait">⏳ ${esc(nomBy||'指名した人')}の判断待ち</div></div>`;
+  }
+  /* 1回目（不成立）の記録 */
+  if(redoOf(f.key)) extra += r1LogHtml(f);
+
   /* 結果・精算 */
   if(sc && nb){
     extra += `<button class="nb-reveal" data-nbopen="${f.key}">🙈 この試合の結果を見る</button>`;
@@ -2164,6 +2252,61 @@ function ticket(f, nomBy){
     <div class="tk-top"><div class="who">指名：<b>${esc(nomBy||'?')}</b></div>
       <span class="rate">${STAKE.toLocaleString()}ペリカ</span>${nomCtl}<div class="sp"></div>${dl}</div>
     ${fxLine(f)}${condLine}${nomNote(f, nomBy, me)}${picksHtml}${rows}${ovHtml}${extra}
+    <div style="height:11px"></div></div>`;
+}
+/* 1回目（不成立）の記録。ずっと残す */
+function r1LogHtml(f){
+  const rd = redoOf(f.key); if(!rd) return '';
+  const r1 = rd.r1 || {};
+  const cfg1 = rd.r1bet || { mode:'3way' };
+  const body = withCfg(f.key, cfg1, ()=>{
+    const ct = condText(f.key, f) || '3択';
+    const lines = PLAYERS.filter(p=>r1[p]).map(p=>`${esc(p)}：${esc(optLabel(f.key,f,r1[p],true))}`).join('<br>');
+    return `条件：${esc(ct)}<br>${lines}`;
+  });
+  const act = rd.same ? '同じ条件で再投票' : '条件を変えて再投票';
+  return `<details class="r1log"><summary>1回目（不成立）の記録 ▾</summary><div>${body}<br>
+    → ${stamp(rd.at)} に${esc(rd.by||'?')}が${act}</div></details>`;
+}
+/* 再投票中のチケット（キックオフまで目隠し） */
+function ticketR2(f, nomBy){
+  const rd = redoOf(f.key);
+  const me = meNow();
+  const enc2 = (state.enc2||{})[f.key] || {};
+  const r1 = rd.r1 || {};
+  const mine = myR2(f.key, me);
+  const opts = optionValues(f.key);
+  const who = playersFor(f);
+  const has = p => !!enc2[p] || (rd.same && !!r1[p]);
+  const voted = who.filter(has).length;
+  const ct = condText(f.key, f);
+  const condLine = `<div class="cond">${esc(ct || '3択：ホーム勝ち / ドロー / アウェイ勝ち')}<span class="r2tag">再投票</span></div>`;
+  const picksHtml = `<div class="picks" style="grid-template-columns:repeat(${opts.length},1fr)">` +
+    opts.map(v=>{
+      const cc = optCrestCode(f.key, f, v);
+      const bm = betCfg(f.key).mode;
+      const icon = cc ? crest(cc,24)
+        : bm==='3way' ? `<div class="dm txt">DRAW</div>`
+        : `<div class="dm">${bm==='hc' ? '×' : v}</div>`;
+      return `<button class="pk ${mine===v?'sel':''}" data-bet2="${f.key}" data-side="${v}">
+        ${icon}<em>${esc(optLabel(f.key,f,v))}</em></button>`;
+    }).join('') + `</div>`;
+  /* 誰が張り替えたかは出さん（逆側に行ったのがバレるから） */
+  const rows = who.map(p=>{
+    const done = has(p);
+    const label = (p===me && mine) ? optLabel(f.key,f,mine,true) : done ? '投票済み' : '未投票';
+    return `<div class="vrow"><div class="dot ${done?'':'no'}"></div>${avatar(p,20)}
+      <div class="nm">${esc(p)}</div><div class="val">${esc(label)}</div></div>`;
+  }).join('');
+  const note = rd.same
+    ? `🔒 同じ条件やから1回目の票は引き継ぎ。張り替えたい人だけ変えてな。誰が張り替えたかも、キックオフまで分からへん（${voted}/${who.length}人）。`
+    : `🔒 条件が変わったから全員入れ直し。キックオフまで<b>完全非公開</b>（${voted}/${who.length}人）。`;
+  const dl = `<div class="dl" data-tdl2="${f.key}">再投票 締切まで ${remain(f.ko-Date.now())||'まもなく'}</div>`;
+  return `<div class="tk">
+    <div class="tk-top"><div class="who">指名：<b>${esc(nomBy||'?')}</b></div>
+      <span class="rate">${STAKE.toLocaleString()}ペリカ</span><div class="sp"></div>${dl}</div>
+    ${fxLine(f)}${condLine}${nomNote(f, nomBy, me)}${picksHtml}${rows}
+    <div class="blind">${note}</div>${r1LogHtml(f)}
     <div style="height:11px"></div></div>`;
 }
 /* 指名した本人の試合前コメント。全員が読める。賭けの締切までは何回でも直せる */
@@ -2209,6 +2352,14 @@ async function syncMyPicks(){
     }
     if(localPick(key, me) !== truth) setLocalPick(key, me, truth);
   }
+  /* 再投票中の自分の票も、別の端末で入れた分を拾う */
+  const enc2 = state.enc2 || {};
+  for(const key of Object.keys(enc2)){
+    const f = byKey[key]; if(!f || !r2Open(f)) continue;
+    const blob = (enc2[key]||{})[me]; if(!blob) continue;
+    const v = await unseal(r2Slot(key), me, blob);
+    if(v && (v==='X' || validPick(key, v)) && localPick(r2Slot(key), me) !== v) setLocalPick(r2Slot(key), me, v);
+  }
 }
 
 function localPick(key, who){
@@ -2232,9 +2383,11 @@ function pruneLocalPicks(){
     const live = new Set(betMatches().map(f=>f.key));
     let changed = false;
     Object.keys(m).forEach(k=>{
-      if(!live.has(k)){ delete m[k]; changed=true; return; }
+      const base = k.endsWith('#2') ? k.slice(0,-2) : k;   /* 再投票の控え */
+      if(!live.has(base)){ delete m[k]; changed=true; return; }
       Object.keys(m[k]||{}).forEach(w=>{
-        if(!validPick(k, m[k][w])){ delete m[k][w]; changed=true; }
+        if(m[k][w]==='X' && base!==k) return;
+        if(!validPick(base, m[k][w])){ delete m[k][w]; changed=true; }
       });
     });
     if(changed) localStorage.setItem(lpKey(), JSON.stringify(m));
@@ -3171,6 +3324,9 @@ function viewRules(){
     成立するか / それ以外かの2択。必ずどっちかに決まるからノーゲームが起きにくい<br>
     ・<b>点差多択</b>＝基準クラブを決めて「相手が同点以上 / 1点差 / 2点差以上…」を3〜5択で当てる。
     当たりにくいぶん、当てたときの取り分がデカい<br><br>
+    <b>不成立のやり直し</b>：開票（キックオフ15分前）で全員が同じ選択肢やったら、指名した人がキックオフまでに1回だけ条件を決め直せる。
+    同じ条件なら1回目の票は引き継いで、張り替えたい人だけ変える。条件を変えたら全員入れ直し。
+    再投票もキックオフまで目隠し。何もせんかったり、また全員一致やったら不成立。1回目の記録は残る<br><br>
     <b>参加は自由</b>：指名された試合ぜんぶに賭けなあかんわけやない。
     賭けたい試合だけ賭けたらええ。賭けんかったらその試合は不参加で、金も動かん。<br><br>
     <b>精算</b>：外した人は当てた人それぞれに1,000ペリカ払う。
@@ -3313,6 +3469,47 @@ function bind(){
   });
 
   /* 賭ける */
+  /* 全員一致のとき、指名した人が条件を決め直す */
+  document.querySelectorAll('[data-redo]').forEach(b=>b.onclick=async()=>{
+    const key=b.dataset.redo, f=byKey[key], same=b.dataset.same==='1';
+    if(!f || !canRedo(f)){ toast('もうやり直されへん'); render(); return; }
+    const nomBy = Object.keys(nomsOf(f.gw)).find(p=>nomsOf(f.gw)[p]===key);
+    const me=await whoAmI(); if(!me) return;
+    if(me!==nomBy){ toast('条件を決め直せるのは指名した人だけやで'); return; }
+    let cfg = null;
+    if(!same){
+      cfg = await pickBetType(f); if(!cfg) return;
+    }
+    if(!await ask(same
+      ? '同じ条件で再投票にする？\n\n1回目の票は引き継いで、張り替えたい人だけ変えられる。キックオフまで目隠し。やり直しは1回だけ'
+      : '条件を変えて再投票にする？\n\n全員入れ直しになる。キックオフまで目隠し。やり直しは1回だけ')) return;
+    if(!canRedo(f)){ toast('もうやり直されへん'); render(); return; }
+    const up = {
+      [`${ROOT}/redo/${key}`]: { at: Date.now(), by: me, same, r1: shownPicks(key), r1bet: betCfg(key) }
+    };
+    if(!same) up[`${ROOT}/bet/${key}`] = { ...cfg, by: me };
+    await db.ref().update(up);
+    toast(same ? '同じ条件で再投票にした' : '条件を変えて再投票にした');
+  });
+  /* 再投票の票 */
+  document.querySelectorAll('[data-bet2]').forEach(b=>b.onclick=async()=>{
+    const key=b.dataset.bet2, side=b.dataset.side, f=byKey[key], rd=redoOf(key);
+    if(!f || !rd || !r2Open(f)){ toast('再投票は締切済み'); render(); return; }
+    const me=await whoAmI(); if(!me) return;
+    const cur = myR2(key, me);
+    if(cur===side){
+      if(!await ask(`「${optLabel(key,f,side,true)}」の賭けを取り消す？`)) return;
+      /* 同じ条件のときは消すと1回目の票に戻ってまうから、取り消しの印を書く */
+      await db.ref().update({ [`${ROOT}/enc2/${key}/${me}`]: rd.same ? await seal(r2Slot(key), me, 'X') : null });
+      setLocalPick(r2Slot(key), me, rd.same ? 'X' : null); toast('取り消した');
+    }else{
+      if(cur && !await ask(`賭けを変える？\n\nいま　：${optLabel(key,f,cur,true)}\n変更後：${optLabel(key,f,side,true)}`)) return;
+      await db.ref().update({ [`${ROOT}/enc2/${key}/${me}`]: await seal(r2Slot(key), me, side) });
+      setLocalPick(r2Slot(key), me, side);
+      toast(cur ? '賭けを変えた（キックオフまで非公開）' : '賭けたで（キックオフまで非公開）');
+    }
+    render();
+  });
   document.querySelectorAll('[data-bet]').forEach(b=>b.onclick=async()=>{
     const key=b.dataset.bet, side=b.dataset.side, f=byKey[key];
     if(!f || isLocked(f)){ toast('締切済み。もう変えられへん'); return; }
