@@ -716,7 +716,7 @@ input,select{font-family:var(--body),'Noto Sans JP',sans-serif}
 .redo .b2{background:#fff;color:var(--purple);box-shadow:inset 0 0 0 1.5px var(--purple)}
 .redo .wait{margin-top:8px;font-size:11px;font-weight:700;color:#8a6500}
 .r2tag{display:inline-block;font-size:10px;font-weight:800;background:#F2C14E;color:#5a3d00;border-radius:10px;padding:2px 8px;margin-left:6px;vertical-align:1px}
-.r1log{margin:10px 11px 0;border-radius:10px;background:var(--panel);padding:9px 11px;font-size:11px;color:var(--purple-2)}
+.r1log{margin:6px 11px 8px;border-radius:10px;background:var(--panel);padding:9px 11px;font-size:11px;color:var(--purple-2)}
 .r1log summary{font-weight:800;cursor:pointer;color:var(--purple)}
 .r1log div{margin-top:6px;line-height:1.7;font-weight:600}
 </style>
@@ -762,7 +762,7 @@ input,select{font-family:var(--body),'Noto Sans JP',sans-serif}
    PL賭けノート 2026/27
    ・賭けは3択（ホーム勝ち / ドロー / アウェイ勝ち）のみ・1,000ペリカ固定
    ・各節、1人1試合を指名。指名された試合に全員が賭ける
-   ・締切はキックオフ15分前。締切前はFirebase上でも暗号化されて見えん
+   ・締切はキックオフ30分前。締切前はFirebase上でも暗号化されて見えん
    ・締切後は自動で平文化され、Firebaseから直接修正できる
    ══════════════════════════════════════════════════════════════ */
 
@@ -835,7 +835,7 @@ const STAKE = 1000;
 const CHAMP_STAKE = 10000;
 const SIDE_STAKE = 5000;
 const VAULT = 'plnote-2026-27-blind-vault';
-const DEADLINE_MS = 15*60*1000;      /* 賭けの締切：キックオフ15分前 */
+const DEADLINE_MS = 30*60*1000;      /* 賭けの締切：キックオフ30分前（12/6〜。前は15分前） */
 const NOM_LOCK_MS = 24*3600*1000;    /* 指名の締切：キックオフ24時間前。
    指名と賭けの締切を同じにすると、直前に指名を変えられて全員の賭けが飛ぶ。
    24時間空けとけば、指名が決まった時点で必ず賭ける時間が残る */
@@ -978,7 +978,7 @@ const kickMoved = f => f.ko0 !== undefined && f.ko !== f.ko0;
 const toJstStr = ms => new Date(ms + 9*3600000).toISOString().slice(0,16);
 const fromJstStr = str => Date.parse(str + ':00Z') - 9*3600000;
 /* 管理人が渡した特例枠。渡された人はその節だけ、指名の締切を過ぎた試合も選べる。
-   賭けの締切（KO15分前）を過ぎた試合は対象外 */
+   賭けの締切（KO30分前）を過ぎた試合は対象外 */
 const hasGrant = (gw, p) => !!p && !!((state.grant||{})['gw'+gw]||{})[p];
 const nomOpenFor = (f, p) => nomOpen(f) || (hasGrant(f.gw, p) && !isLocked(f));
 /* その節に誰かしら特例枠が出とるか */
@@ -1364,7 +1364,7 @@ const revealCache = {};
 /* その試合の確定した選択（開票後）。
    優先順位：管理人の修正 > 原本の復号結果 > 旧データのpicks（過去分の互換） */
 /* ── 不成立のやり直し ──
-   開票（KO15分前）で全員一致やったら、指名した人がキックオフまでに1回だけ条件を決め直せる。
+   開票（KO30分前）で全員一致やったら、指名した人がキックオフまでに1回だけ条件を決め直せる。
    redo/{key} = { at, by, same, r1:{1回目の票（公開済み）}, r1bet:{1回目の条件} }
    再投票の票は enc2/{key}/{who}（目隠し・スロット key#2）。キックオフで開票。
    同じ条件なら1回目の票を引き継いで、張り替えた人の分だけ上書き（'X' は取り消し） */
@@ -2209,8 +2209,6 @@ function ticket(f, nomBy){
           <p>${esc(nomBy||'指名した人')}がキックオフ（${hhmm(f.ko)}）までに条件を決め直せる。何もせんかったら不成立のまま。</p>
           <div class="wait">⏳ ${esc(nomBy||'指名した人')}の判断待ち</div></div>`;
   }
-  /* 1回目（不成立）の記録 */
-  if(redoOf(f.key)) extra += r1LogHtml(f);
 
   /* 結果・精算 */
   if(sc && nb){
@@ -2251,7 +2249,7 @@ function ticket(f, nomBy){
   return `<div class="tk">
     <div class="tk-top"><div class="who">指名：<b>${esc(nomBy||'?')}</b></div>
       <span class="rate">${STAKE.toLocaleString()}ペリカ</span>${nomCtl}<div class="sp"></div>${dl}</div>
-    ${fxLine(f)}${condLine}${nomNote(f, nomBy, me)}${picksHtml}${rows}${ovHtml}${extra}
+    ${fxLine(f)}${condLine}${nomNote(f, nomBy, me)}${r1LogHtml(f)}${picksHtml}${rows}${ovHtml}${extra}
     <div style="height:11px"></div></div>`;
 }
 /* 1回目（不成立）の記録。ずっと残す */
@@ -2265,7 +2263,7 @@ function r1LogHtml(f){
     return `条件：${esc(ct)}<br>${lines}`;
   });
   const act = rd.same ? '同じ条件で再投票' : '条件を変えて再投票';
-  return `<details class="r1log"><summary>1回目（不成立）の記録 ▾</summary><div>${body}<br>
+  return `<details class="r1log" open><summary>1回目（不成立）の記録</summary><div>${body}<br>
     → ${stamp(rd.at)} に${esc(rd.by||'?')}が${act}</div></details>`;
 }
 /* 再投票中のチケット（キックオフまで目隠し） */
@@ -2305,15 +2303,15 @@ function ticketR2(f, nomBy){
   return `<div class="tk">
     <div class="tk-top"><div class="who">指名：<b>${esc(nomBy||'?')}</b></div>
       <span class="rate">${STAKE.toLocaleString()}ペリカ</span><div class="sp"></div>${dl}</div>
-    ${fxLine(f)}${condLine}${nomNote(f, nomBy, me)}${picksHtml}${rows}
-    <div class="blind">${note}</div>${r1LogHtml(f)}
+    ${fxLine(f)}${condLine}${nomNote(f, nomBy, me)}${r1LogHtml(f)}${picksHtml}${rows}
+    <div class="blind">${note}</div>
     <div style="height:11px"></div></div>`;
 }
 /* 指名した本人の試合前コメント。全員が読める。賭けの締切までは何回でも直せる */
 function nomNote(f, nomBy, me){
   const txt = (state.note||{})[f.key];
   const mine = !!(me && nomBy && me===nomBy);
-  const open = !isLocked(f);   /* 賭けの締切（KO15分前）で固定。開票後に書き換えさせん */
+  const open = !isLocked(f);   /* 賭けの締切（KO30分前）で固定。開票後に書き換えさせん */
   if(txt){
     const ed = (mine && open)
       ? `<button class="ed" data-noteedit="${f.key}">直す</button>` : '';
@@ -2409,7 +2407,7 @@ function formOf(code, n){
 /* ══════ スコア予想タブ ══════
    指名試合だけ。お金は動かん、名誉ポイントだけ。
    保存先は plnote/sp/{試合}/{人}（賭けの enc とは別）。中身は 'sp:'+試合 の名前空間で暗号化。
-   締切（KO15分前）までは自分のぶんしか復号せん。締切後に全員ぶんを各端末で復号する（書き込まん） */
+   締切（KO30分前）までは自分のぶんしか復号せん。締切後に全員ぶんを各端末で復号する（書き込まん） */
 const spDec = {};            /* spDec[試合][人] = { b:暗号文, v:{h,a} } 端末内だけ */
 const spDraft = {};          /* 入力中のスコア（端末内だけ） */
 const spEdit = new Set();    /* 「変える」を押して入力欄を開いとる試合 */
@@ -3324,7 +3322,7 @@ function viewRules(){
     成立するか / それ以外かの2択。必ずどっちかに決まるからノーゲームが起きにくい<br>
     ・<b>点差多択</b>＝基準クラブを決めて「相手が同点以上 / 1点差 / 2点差以上…」を3〜5択で当てる。
     当たりにくいぶん、当てたときの取り分がデカい<br><br>
-    <b>不成立のやり直し</b>：開票（キックオフ15分前）で全員が同じ選択肢やったら、指名した人がキックオフまでに1回だけ条件を決め直せる。
+    <b>不成立のやり直し</b>：開票（キックオフ30分前）で全員が同じ選択肢やったら、指名した人がキックオフまでに1回だけ条件を決め直せる。
     同じ条件なら1回目の票は引き継いで、張り替えたい人だけ変える。条件を変えたら全員入れ直し。
     再投票もキックオフまで目隠し。何もせんかったり、また全員一致やったら不成立。1回目の記録は残る<br><br>
     <b>参加は自由</b>：指名された試合ぜんぶに賭けなあかんわけやない。
@@ -3332,7 +3330,7 @@ function viewRules(){
     <b>精算</b>：外した人は当てた人それぞれに1,000ペリカ払う。
     例）1人外して3人的中 → 外した人は3,000ペリカ払い。
     全員同じ選択、または誰も当てられんかったらノーゲームで金は動かん。不参加も自由。<br><br>
-    <b>賭けの締切</b>：キックオフ15分前。それまでは何回でも変更できる。<br><br>
+    <b>賭けの締切</b>：キックオフ30分前。それまでは何回でも変更できる。<br><br>
     <b>指名の締切</b>：キックオフ<b>24時間前</b>まで。指名するのも、指名を変えるのも同じ。
     賭けの締切より早く閉まるから、直前に指名を変えられて全員の賭けが飛ぶことはない。
     指名を変えたら、その試合に入っとった投票は<b>全部消える</b>。<br><br>
@@ -3364,7 +3362,7 @@ function viewRules(){
     ・<b>ピタリ</b>（スコア完全一致）＝<b>3点＋🎯</b><br>
     ・<b>勝敗だけ当たり</b>＝<b>1点</b><br>
     ・ハズレ・予想なし＝0点<br>
-    締切は賭けと同じ<b>キックオフ15分前</b>。それまで何回でも変えられて、中身は<b>非公開</b>（出したかどうかだけ見える）。
+    締切は賭けと同じ<b>キックオフ30分前</b>。それまで何回でも変えられて、中身は<b>非公開</b>（出したかどうかだけ見える）。
     試合が延期になったら締切も新しいキックオフに合わせて動く。指名が取り消されたら、その試合の予想も消える。
     ランキングはスコア予想タブの一番下。同点なら🎯の多いほうが上。<br><br>
     <b>注目クラブ</b>：年間予想タブの一番下で選ぶ。金は動かん、ただのキャラ付けや。
