@@ -813,10 +813,11 @@ const BONUS_PER_RANK = 1000;
 /* LINEの罰金（10/10〜）：グループを自分で抜ける／誰かを消したら、違反した人が他の全員に1人1,000ずつ払う。
    収支には入るけど、最終ボーナスの順位（リーグ戦だけ）には入れへん */
 const PEN_STAKE = 1000;
-/* シーズン後に別で精算する罰金。収支・順位・最終ボーナスには入れへん（12/5 復帰のときに決めた分） */
+/* シーズン後に別で精算する罰金。収支・順位・最終ボーナスには入れへん（12/5 復帰のときに決めた分と、12/8 りきの分） */
 const LATER_PEN = [
   { at: Date.UTC(2026,11,4,0,57), who:'さんふぁん', why:'LINEからよんすを外した' },
   { at: Date.UTC(2026,11,4,0,56), who:'よんす',     why:'暴言' },
+  { at: Date.UTC(2026,11,8,6,0),  who:'りき',       why:'暴言（「豚のエサ」・さんふぁんのベトナム飯について）' },
 ];
 const PEN_TYPE = { leave:'自分からLINEグループを抜けた', kick:'誰かをLINEグループから消した', abuse:'暴言' };   /* 暴言は10/16〜 */
 /* 罰金1件の中身を1行で（暴言は相手と言葉も） */
@@ -1781,10 +1782,7 @@ function grandTotals(){
 }
 /* LINEの罰金の記録（古い順）。払う相手は記録した時点の顔ぶれで固定してある */
 /* 管理人の指示でアプリに直接書いた罰金（取消ボタンは出さへん） */
-const PEN_FIXED = [
-  { id:'fx-riki-1208', fixed:true, at: Date.UTC(2026,11,8,6,0), who:'りき', type:'abuse', word:'豚のエサ',
-    note:'さんふぁんのベトナム飯について', to:['りゅんで','さんふぁん','ふぁんさ','よんす'], by:'さんふぁん' },
-];
+const PEN_FIXED = [];
 const penList = () => Object.keys(state.pen||{}).map(id=>({id, ...state.pen[id]})).concat(PEN_FIXED)
   .filter(x=>x.who && PEN_TYPE[x.type]).sort((a,b)=>a.at-b.at);
 function penDelta(){
@@ -2791,7 +2789,7 @@ function viewMoney(){
     const net={}; PLAYERS.forEach(p=>net[p]=0);
     LATER_PEN.forEach(x=>PLAYERS.filter(q=>q!==x.who).forEach(q=>{ net[q]+=PEN_STAKE; net[x.who]-=PEN_STAKE; }));
     html += `<div class="divider"></div><div class="sec"><h2><span class="kick">LATER</span>シーズン後に精算</h2>
-      <p>12/5に決めた罰金。収支ランキングと最終ボーナスには入れへん。シーズンが終わったら、これだけ別で精算する</p></div>`;
+      <p>収支ランキングと最終ボーナスには入れへん罰金。シーズンが終わったら、これだけ別で精算する</p></div>`;
     html += `<div class="pen">` + LATER_PEN.map(x=>{
       const n = PLAYERS.filter(q=>q!==x.who).length;
       return `<div class="pen-r">${avatar(x.who,24)}<div class="pen-x"><b>${esc(x.who)}</b>
