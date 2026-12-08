@@ -1780,7 +1780,12 @@ function grandTotals(){
   return { totals, rec, st, league, bonus };
 }
 /* LINEの罰金の記録（古い順）。払う相手は記録した時点の顔ぶれで固定してある */
-const penList = () => Object.keys(state.pen||{}).map(id=>({id, ...state.pen[id]}))
+/* 管理人の指示でアプリに直接書いた罰金（取消ボタンは出さへん） */
+const PEN_FIXED = [
+  { id:'fx-riki-1208', fixed:true, at: Date.UTC(2026,11,8,6,0), who:'りき', type:'abuse', word:'豚のエサ',
+    note:'さんふぁんのベトナム飯について', to:['りゅんで','さんふぁん','ふぁんさ','よんす'], by:'さんふぁん' },
+];
+const penList = () => Object.keys(state.pen||{}).map(id=>({id, ...state.pen[id]})).concat(PEN_FIXED)
   .filter(x=>x.who && PEN_TYPE[x.type]).sort((a,b)=>a.at-b.at);
 function penDelta(){
   const d={}; PLAYERS.forEach(p=>d[p]=0);
@@ -2775,7 +2780,7 @@ function viewMoney(){
     <p>LINEを抜ける・誰かを消す・暴言＝1回ごとに全員へ${PEN_STAKE.toLocaleString()}ずつ</p></div>`;
   html += pl.length ? `<div class="pen">` + [...pl].reverse().map(x=>{
     const n = (x.to||[]).filter(q=>q!==x.who).length;
-    const undo = meNow()===ADMIN ? `<button class="ovr" data-penundo="${esc(x.id)}">取消</button>` : '';
+    const undo = (meNow()===ADMIN && !x.fixed) ? `<button class="ovr" data-penundo="${esc(x.id)}">取消</button>` : '';
     return `<div class="pen-r">${avatar(x.who,24)}<div class="pen-x"><b>${esc(x.who)}</b>
       <small>${stamp(x.at)} · ${esc(penDesc(x))}</small>${x.note?`<span class="pen-note">${esc(x.note)}</span>`:''}</div>
       <span class="amt dn">−${(n*PEN_STAKE).toLocaleString()}</span>${undo}</div>`;
