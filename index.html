@@ -2151,8 +2151,9 @@ function ticket(f, nomBy){
       if(v && res && !r.void && !nb) mk = r.winners.includes(p) ? `<span class="mk win">◎</span>` : `<span class="mk lose">✕</span>`;
       const label = v ? optLabel(f.key,f,v,true) : '不参加';
       /* 修正ボタンは管理人の画面にだけ出す（他の人には押しても使えんから邪魔なだけ） */
-      /* 11/2〜 記帳後も管理人だけ直せる（自分の賭けは不可。履歴は全員に見える） */
-      const ovr = (me!==ADMIN || p===ADMIN) ? '' : `<button class="ovr" data-ovr="${f.key}" data-p="${esc(p)}">修正</button>`;
+      /* 11/2〜 記帳後も管理人だけ直せる（自分の賭けは不可。履歴は全員に見える）。
+         例外：全員一致で不成立の試合だけは、管理人も自分の票を直せる（12/20〜。履歴は同じく全員に見える） */
+      const ovr = (me!==ADMIN || (p===ADMIN && !unanimous(f))) ? '' : `<button class="ovr" data-ovr="${f.key}" data-p="${esc(p)}">修正</button>`;
       /* 開票後は全員ぶん出す。中身がもう公開されとるから隠す意味がない。
          2回以上動かしとったら経過も並べる */
       const at = betAt(f.key, p);
@@ -3560,7 +3561,7 @@ function bind(){
   document.querySelectorAll('[data-ovr]').forEach(b=>b.onclick=async()=>{
     const key=b.dataset.ovr, p=b.dataset.p, f=byKey[key];
     const by = await verifyAdmin(); if(!by) return;
-    if(by===p){ toast('自分の賭けは管理人でも直されへん'); return; }
+    if(by===p && !unanimous(f)){ toast('自分の賭けは管理人でも直されへん（不成立の試合だけ例外）'); return; }
     const cur=shownPicks(key)[p]||null;
     const label = v => (v && v!=='X') ? optLabel(key, f, v, true) : '不参加';
     const next = await pickSide(f, p, cur);
