@@ -786,6 +786,8 @@ input,select{font-family:var(--body),'Noto Sans JP',sans-serif}
 .ad{padding:18px 15px 8px}.ad>small{font-size:12px;font-weight:800;color:var(--pink)}.ad h2{font-family:'Dela Gothic One','Noto Sans JP',sans-serif;font-weight:400;font-size:25px;line-height:1.35;margin:3px 0 9px}.ad p{font-size:13px;line-height:1.75;font-weight:500}
 .ad ul{list-style:none;margin:12px 0 0;padding:0}.ad li{position:relative;padding:8px 0 8px 27px;font-size:12.5px;line-height:1.6;font-weight:500;color:var(--grey)}.ad li b{display:block;font-size:14px;font-weight:800;color:var(--purple)}.ad li::before{content:'';position:absolute;left:4px;top:13px;width:13px;height:7px;border:solid #00875A;border-width:0 0 3px 3px;transform:rotate(-45deg)}
 .ad-p{margin-top:10px;background:#FFF4D0;border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.7;font-weight:600;color:#5a3d00}.ad-p em{display:block;font-style:normal;font-size:11px;font-weight:800;color:#C8102E}.ad p.ad-n{font-size:11.5px;color:var(--grey);margin-top:10px}
+.lt-h{padding:14px 15px 6px;font-size:13px;font-weight:800}.pen-r .amt.lose{color:var(--grey)}
+.sp-b{display:flex;justify-content:space-between;align-items:center;gap:10px;width:calc(100% - 24px);margin:0 12px 12px;padding:13px 15px;border:none;border-radius:14px;background:#C8102E;color:#fff;font-size:11.5px;font-weight:700;text-align:left;cursor:pointer}.sp-b em{display:block;font-style:normal;font-size:16px;font-weight:800;color:#FFE27A}.sp-b span:last-child{white-space:nowrap}.sp-b s{margin-right:6px;opacity:.85;font-size:13px}.sp-b b{font-size:22px;font-weight:800;margin-right:2px}
 .sp-s{position:relative;margin:6px 12px 12px;padding:14px 84px 13px 15px;border-radius:14px;background:#C8102E;color:#fff;font-size:12px;font-weight:700}
 .sp-s em{display:block;font-style:normal;font-family:'Dela Gothic One','Noto Sans JP',sans-serif;font-weight:400;font-size:19px;color:#FFE27A;line-height:1.3}.sp-s s{font-size:15px;margin-right:8px;opacity:.85}.sp-s b{font-size:27px;font-weight:800;margin-right:3px;line-height:1.25}.sp-s small{display:block;font-size:11px;font-weight:600}
 .sp-s strong{position:absolute;right:12px;top:50%;width:62px;height:62px;margin-top:-31px;border-radius:50%;background:#FFE27A;color:#C8102E;font-size:15px;font-weight:800;line-height:1.1;display:grid;place-items:center;text-align:center;transform:rotate(10deg)}.sp-s.off{background:var(--purple);padding-right:15px}
@@ -2270,7 +2272,13 @@ const CLUB_COST = 1000;      /* クラブカルテの定価 */
 const SALE_END = Date.UTC(2026,11,31,15);   /* 歳末大売り出し：日本時間 12/31 の24時まで半額。過ぎたら勝手に定価 */
 const onSale = () => Date.now() < SALE_END;
 const clubCost = () => onSale() ? CLUB_COST/2 : CLUB_COST;
-const kartePay = (me,p) => me!==ADMIN ? ADMIN : p;       /* さんふぁんが見るときは、見られる本人に払う */
+const SET_COST = 500;        /* 賭け方カルテ5人まとめ買い（ばら売り1,000の半額） */
+/* 払う相手。ふつうはさんふぁん。さんふぁんが買うときは、人のカルテ＝見られる本人、自分のカルテ・クラブ・まとめ買い＝他の4人で山分け（'split'） */
+const kartePay = (me,p) => me!==ADMIN ? ADMIN : (PLAYERS.includes(p) && p!==me) ? p : 'split';
+const payTo = to => to==='split' ? '他の4人で山分け' : to;
+const shopLog = () => Object.values((state.karte||{})._log||{}).sort((a,b)=>b.at-a.at);
+const shopShare = x => !x.amt ? [] : x.to==='split' ? PLAYERS.filter(q=>q!==x.by).map(q=>[q, x.amt/(PLAYERS.length-1)]) : [[x.to, x.amt]];
+const shopWhat = x => x.p==='_set' ? '賭け方カルテ 5人まとめ買い' : `${itemName(x.p)} のカルテ`;
 const karteOf = me => ((state.karte||{})[me]) || {};
 const karteTicket = me => !!me && !xmasBusy && !!xmasDraws()[me] && xmasPrize(xmasDraws()[me].r)==='ana' && !Object.values(karteOf(me)).some(x=>x.free);
 /* まだ結果を見てない試合がある節は数えへん（ネタバレ防止） */
@@ -2371,7 +2379,7 @@ function shopClubAd(){
     top && top[0]-top[1]>=.8 ? `あるクラブは、1試合の勝ち点が<b>ホーム${top[0].toFixed(1)}、アウェイ${top[1].toFixed(1)}</b>。どこかは買うてからのお楽しみ` : '',
     '1回買うたらシーズンの終わりまで、スコアが入るたびに更新。追加料金なし。確率は目安で、外れても返金はなし');
 }
-const shopManAd = () => adBox('賭け方カルテ',`あいつの財布の<br>開け方、教えます`,`1人ぶん<b>${KARTE_COST}ペリカ</b>。本人も気づいてへんクセまで、票の記録から丸はだかにする。自分のを見て落ち込むのもあり。`,[
+const shopManAd = () => adBox('賭け方カルテ',`あいつの財布の<br>開け方、教えます`,`1人ぶん<b>${KARTE_COST}ペリカ</b>、5人まとめて<b>${SET_COST}ペリカ</b>。本人も気づいてへんクセまで、票の記録から丸はだかにする。自分のを見て落ち込むのもあり。`,[
     ['型の診断','一匹狼、引き分け職人、締切の番人など。5人とも必ず違う型になる'],
     ['5つのクセ','上位狙い、ホーム寄り、少数派、大差狙い、締切ギリギリ。5人中の順位つき'],
     ['金づると裏切り者','一番稼がせてくれたクラブと、一番むしられたクラブ'],
@@ -2391,18 +2399,18 @@ function viewShop(){
   if(!g) h+=`<div class="empty">節が終わったら並ぶ</div>`;
   else {
     h+=`<div class="k-sl">${PLAYERS.map(p=>{ const x=mine[p], on=karteOpen===p && x, old=x && x.gw<g;
-      const cost=me===ADMIN&&p===me ? '自分のはタダ' : tk ? 'タダ券で見る' : KARTE_COST+'ペリカ';
+      const cost=tk ? 'タダ券で見る' : KARTE_COST+'ペリカ';
       return `<div class="${on?'on':''}">${avatar(p,28)}<span>${esc(p)}<small>${x?`第${x.gw}節まで購入済み`:'中身は見てからのお楽しみ'}</small></span>
         <button data-karte="${esc(p)}">${on?'閉じる':x?'見る':cost}</button></div>${on&&old?`<div><span><small>第${g}節までの新しいカルテが出とる</small></span><button data-kbuy="${esc(p)}">${cost}</button></div>`:''}`; }).join('')}</div>`;
+    if(PLAYERS.filter(p=>!mine[p] || mine[p].gw<g).length>=3)
+      h+=`<button class="sp-b" data-kset="1"><span><em>5人まとめ買い</em>全員ぶん。ばら売りの半額</span><span><s>${(KARTE_COST*PLAYERS.length).toLocaleString()}</s><b>${SET_COST}</b>ペリカ</span></button>`;
     const o=karteOpen && !isClubItem(karteOpen) && mine[karteOpen];
     if(o){ const rows=karteRows(o.gw), g0=rows.length?rows[0].gw:1; h+=`<div id="shopOut">${anaReport(rows,PLAYERS,karteOpen,`第${g0}〜${o.gw}節`)}</div>`; }
   }
-  const log=Object.values((state.karte||{})._log||{}).sort((a,b)=>b.at-a.at);
-  h+=`<div class="divider"></div><div class="sec"><h2>売れた記録</h2><p>払うのは直接、${esc(ADMIN)}に。${esc(ADMIN)}が人のカルテを見たときは、見られた本人に払う</p></div>`;
+  const log=shopLog();
+  h+=`<div class="divider"></div><div class="sec"><h2>売れた記録</h2><p>払うのはシーズン後にまとめて。金額は<b>収支・戦績タブ</b>の一番下に全部入る</p></div>`;
   if(!log.length) return h+`<div class="empty">まだ1つも売れてへん</div>`;
-  const owe={}; log.forEach(x=>{ if(x.amt) owe[x.by+'→'+x.to]=(owe[x.by+'→'+x.to]||0)+x.amt; });
-  h+=`<div class="k-lg">${log.map(x=>`${stamp(x.at)}　<b>${esc(x.by)}</b> が <b>${esc(itemName(x.p))}</b> のカルテを見た（${x.free?'タダ券':x.amt?x.amt+'ペリカ':'無料'}）`).join('<br>')}</div>`;
-  const ow=Object.entries(owe); if(ow.length) h+=`<div class="sec"><h2>番外編の支払い</h2></div><div class="k-lg">${ow.map(([k,n])=>`${esc(k.replace('→',' → '))}　<b>${n.toLocaleString()}ペリカ</b>`).join('<br>')}</div>`;
+  h+=`<div class="k-lg">${log.map(x=>`${stamp(x.at)}　<b>${esc(x.by)}</b>　${esc(shopWhat(x))}（${x.free?'タダ券':x.amt?x.amt.toLocaleString()+'ペリカ':'無料'}）`).join('<br>')}</div>`;
   return h;
 }
 const shopScroll = () => { const e=document.getElementById('shopOut'); if(e) window.scrollTo({ top:e.getBoundingClientRect().top+window.scrollY-130, behavior:'smooth' }); };
@@ -2410,16 +2418,27 @@ async function karteBuy(p){
   const me=await whoAmI(); if(!me) return;
   const club=isClubItem(p), g=karteGw(), had=karteOf(me)[p]; if(!g && !club) return;
   if(had && (club || had.gw>=g)){ karteOpen=p; render(); shopScroll(); return; }
-  const self=me===ADMIN && (club || p===me), free=!self && karteTicket(me), amt=self||free?0:club?clubCost():KARTE_COST, to=club ? ADMIN : kartePay(me,p);
-  if(!self && !await ask(`${itemName(p)} のカルテ（${club?'シーズン中ずっと更新':`第${g}節まで`}）を見る？\n\n${free?'分析タダ券を使う（1回だけ）':`${amt.toLocaleString()}ペリカ${club&&onSale()?`（定価${CLUB_COST.toLocaleString()}の半額）`:''}を ${to} に払う`}\n順位と残高には影響なし。見たことは全員に見える`)) return;
-  let rs;
-  const at=Date.now(), rec={ gw:g, at, amt, to, free };
-  try{ rs=await db.ref(`${ROOT}/karte/${me}`).transaction(c=>{ c=c||{};
-      if((c[p] && (club || c[p].gw>=g)) || (free && Object.values(c).some(x=>x.free))) return;
-      c[p]={ ...rec, free:free || !!(c[p]&&c[p].free) }; return c; }, undefined, false);
-    if(rs.committed) await db.ref(`${ROOT}/karte/_log/k${at}_${PLAYERS.indexOf(me)}`).set({ by:me, p, gw:g, at, amt, to, free }); }
-  catch(e){ toast('通信がうまくいかんかった。もう一回押して'); return; }
-  karteOpen=p; render(); shopScroll();
+  const free=karteTicket(me), amt=free?0:club?clubCost():KARTE_COST, to=kartePay(me,p);
+  if(!await ask(`${itemName(p)} のカルテ（${club?'シーズン中ずっと更新':`第${g}節まで`}）を買う？\n\n${free?'分析タダ券を使う（1回だけ）':`${amt.toLocaleString()}ペリカ${club&&onSale()?`（定価${CLUB_COST.toLocaleString()}の半額）`:''}\n払う相手：${payTo(to)}`}\n\nシーズン後に別で精算。順位と残高には影響なし。買うたことは全員に見える`)) return;
+  if(await karteSave(me, [p], { p, gw:g, amt, to, free })){ karteOpen=p; render(); shopScroll(); }
+}
+/* 5人まとめ買い */
+async function karteSet(){
+  const me=await whoAmI(), g=karteGw(); if(!me || !g) return;
+  const to=kartePay(me,'_set');
+  if(!await ask(`賭け方カルテを5人ぶんまとめて買う？（第${g}節まで）\n\n${SET_COST}ペリカ（ばら売りやと${(KARTE_COST*PLAYERS.length).toLocaleString()}）\n払う相手：${payTo(to)}${karteTicket(me)?'\n分析タダ券は使わんと残る':''}\n\nシーズン後に別で精算。順位と残高には影響なし。買うたことは全員に見える`)) return;
+  if(await karteSave(me, PLAYERS, { p:'_set', gw:g, amt:SET_COST, to, free:false })){ karteOpen=me; render(); shopScroll(); }
+}
+/* 買うた中身と支払いの記録を1回で書く（片方だけ残ることがないように） */
+async function karteSave(me, items, r){
+  const at=Date.now();
+  try{ const rs=await db.ref(`${ROOT}/karte`).transaction(k=>{ k=k||{}; const c=k[me]=k[me]||{};
+      if(items.every(p=>c[p] && (isClubItem(p) || c[p].gw>=r.gw)) || (r.free && Object.values(c).some(x=>x.free))) return;
+      items.forEach(p=>{ c[p]={ gw:r.gw, at, amt:items.length>1?0:r.amt, to:r.to, free:r.free || !!(c[p]&&c[p].free) }; });
+      k._log=k._log||{}; k._log[`k${at}_${PLAYERS.indexOf(me)}`]={ by:me, at, ...r }; return k; }, undefined, false);
+    if(!rs.committed) toast('もう買うてあるで');
+    return true;
+  }catch(e){ toast('通信がうまくいかんかった。もう一回押して'); return false; }
 }
 
 function renderHero(){
@@ -3263,18 +3282,23 @@ function viewMoney(){
   }).join('') + `</div>` : `<div class="empty">まだ違反はないで</div>`;
   if(meNow()===ADMIN) html += `<button class="pen-add" data-penadd="1">違反を記録する（管理人）</button>`;
   /* シーズン後に精算する分 */
-  if(LATER_PEN.length){
+  const sl=shopLog(), gd=xmasDraws();
+  {
     const net={}; PLAYERS.forEach(p=>net[p]=0);
     LATER_PEN.forEach(x=>PLAYERS.filter(q=>q!==x.who).forEach(q=>{ net[q]+=PEN_STAKE; net[x.who]-=PEN_STAKE; }));
+    sl.forEach(x=>shopShare(x).forEach(([q,n])=>{ net[q]+=n; net[x.by]-=n; }));
+    const row=(who,small,amt,cls)=>`<div class="pen-r">${avatar(who,24)}<div class="pen-x"><b>${esc(who)}</b><small>${small}</small></div><span class="amt ${cls||''}">${amt}</span></div>`;
     html += `<div class="divider"></div><div class="sec"><h2><span class="kick">LATER</span>シーズン後に精算</h2>
-      <p>収支ランキングと最終ボーナスには入れへん罰金。シーズンが終わったら、これだけ別で精算する</p></div>`;
-    html += `<div class="pen">` + LATER_PEN.map(x=>{
-      const n = PLAYERS.filter(q=>q!==x.who).length;
-      return `<div class="pen-r">${avatar(x.who,24)}<div class="pen-x"><b>${esc(x.who)}</b>
-        <small>${stamp(x.at)} · ${esc(x.why)}（他の${n}人に${PEN_STAKE.toLocaleString()}ずつ）</small></div>
-        <span class="amt dn">−${(n*PEN_STAKE).toLocaleString()}</span></div>`;
-    }).join('')
-    + `<div class="pen-r"><div class="pen-x"><small>差し引き：${PLAYERS.map(p=>`${esc(p)} ${net[p]>0?'+':net[p]<0?'−':''}${Math.abs(net[p]).toLocaleString()}`).join(' / ')}</small></div></div></div>`;
+      <p>収支ランキングと最終ボーナスには入れへんぶん。罰金と売店の買いもんを、シーズンが終わったら別で精算する</p></div>`;
+    html += `<div class="pen">${PLAYERS.slice().sort((a,b)=>net[b]-net[a]).map(p=>`<div class="pen-r">${avatar(p,24)}<div class="pen-x"><b>${esc(p)}</b></div><span class="amt"${net[p]<0?'':' style="color:var(--purple)"'}>${net[p]>0?'+':net[p]<0?'−':'±'}${Math.abs(net[p]).toLocaleString()}</span></div>`).join('')}</div>`;
+    if(LATER_PEN.length) html += `<div class="lt-h">罰金</div><div class="pen">` + LATER_PEN.map(x=>{ const n=PLAYERS.length-1;
+      return row(x.who, `${stamp(x.at)} · ${esc(x.why)}（他の${n}人に${PEN_STAKE.toLocaleString()}ずつ）`, `−${(n*PEN_STAKE).toLocaleString()}`, 'dn'); }).join('') + `</div>`;
+    html += `<div class="lt-h">売店の買いもん</div>` + (sl.length ? `<div class="pen">` + sl.map(x=>
+      row(x.by, `${stamp(x.at)} · ${esc(shopWhat(x))}${x.free?'（タダ券）':x.amt?`（払う相手：${esc(payTo(x.to))}）`:'（無料）'}`, x.amt?`−${x.amt.toLocaleString()}`:'0', 'dn')).join('') + `</div>` : `<div class="empty">まだ誰も買うてへん</div>`);
+    const gs=PLAYERS.filter(p=>gd[p] && !(xmasBusy && p===meNow())).sort((a,b)=>gd[a].at-gd[b].at);
+    if(gs.length) html += `<div class="lt-h">クリスマスガチャ2026の結果</div><div class="pen">` + gs.map(p=>{ const w=xmasPrize(gd[p].r), it=xmasItem(gd[p].r);
+      const used = w==='ana' ? (Object.values(karteOf(p)).some(x=>x.free) ? '（使用済み）' : '（まだ使ってへん）') : '';
+      return row(p, `${gd[p].at?stamp(gd[p].at)+' · ':''}${it[0]} ${esc(it[1])}${used}`, w?'当たり':'ハズレ', w?'':'lose'); }).join('') + `</div>`;
   }
 
   return html;
@@ -3838,8 +3862,9 @@ function viewRules(){
     <b>新聞タブ</b>：節の指名試合が全部終わったら<b>週刊バスク新聞</b>が自動で発行される（記事はデータから自動で書かれる）。
     管理人が「編集長のひとこと」を1行だけ載せられる。アイコンから<b>異名</b>を登録しとくと、見出しでときどきその名前で呼ばれる。金は動かん。<br><br>
     <b>収支・戦績タブ</b>：収支ランキング（勝ち越しは貯金、負け越しは借金で表示。収支が同じなら貯金が多い方が上）、収支の推移グラフ、天敵とカモ、不成立メーカー（自分の指名試合で全員が同じ選択肢に張って、票が割れんかった回数）、戦績スタッツ、節ごとのMVP、罰金がまとめて見れる。<br><br>
-    <b>売店</b>（番外編）：賭け方カルテは1人ぶん<b>${KARTE_COST}ペリカ</b>、クラブカルテは1クラブ<b>${CLUB_COST.toLocaleString()}ペリカ</b>（12/31までは半額）。払う相手は${esc(ADMIN)}。
-    <b>賭け方カルテ</b>は5人それぞれの賭け方の分析で、${esc(ADMIN)}が見るときは見られる本人に払う。${SHOP_CLUB?'<b>クラブカルテ</b>はクラブの成績の分析で、1回買うたらシーズンの終わりまで更新される。':''}
+    <b>売店</b>（番外編）：賭け方カルテは1人ぶん<b>${KARTE_COST}ペリカ</b>（5人まとめ買いは<b>${SET_COST}ペリカ</b>）、クラブカルテは1クラブ<b>${CLUB_COST.toLocaleString()}ペリカ</b>（12/31までは半額）。払う相手は${esc(ADMIN)}。${esc(ADMIN)}が買うときは、人のカルテは見られる本人に、それ以外は他の4人で山分け。
+    支払いは収支・戦績タブの「シーズン後に精算」に自動で入る。
+    <b>賭け方カルテ</b>は5人それぞれの賭け方の分析。${SHOP_CLUB?'<b>クラブカルテ</b>はクラブの成績の分析で、1回買うたらシーズンの終わりまで更新される。':''}
     誰が何を買うたかは全員に見える。<b>順位・残高・最終ボーナスには入らへん</b>。使うのは結果が出た試合の票だけで、締切前の票は使わん。<br><br>
     <b>注目クラブ</b>：年間予想タブの一番下で選ぶ。金は動かん、ただのキャラ付けや。
     かぶってもOKで、年間予想と同じ日にロック。<br><br>
@@ -3875,6 +3900,7 @@ function viewRules(){
 function bind(){
   document.querySelectorAll('[data-karte]').forEach(b=>b.onclick=()=>{ const p=b.dataset.karte, me=meNow();
     if(me && karteOf(me)[p]){ karteOpen = karteOpen===p ? null : p; render(); shopScroll(); } else karteBuy(p); });
+  document.querySelectorAll('[data-kset]').forEach(b=>b.onclick=karteSet);
   document.querySelectorAll('[data-kbuy]').forEach(b=>b.onclick=()=>karteBuy(b.dataset.kbuy));
   document.querySelectorAll('[data-xagain]').forEach(b=>b.onclick=xmasReplay);
   document.querySelectorAll('[data-xdraw]').forEach(b=>b.onclick=xmasDraw);
