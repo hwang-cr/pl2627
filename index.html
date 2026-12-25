@@ -772,6 +772,21 @@ input,select{font-family:var(--body),'Noto Sans JP',sans-serif}
 .xcf{position:absolute;top:-20px;width:9px;height:14px;animation:xcf 2.6s linear infinite}
 @keyframes xcf{to{transform:translateY(110vh) rotate(720deg)}}
 @media(prefers-reduced-motion:reduce){.xh *,.xg *,.xov *,.xov{animation-duration:.01s!important;animation-iteration-count:1!important}}
+
+/* ══ 賭け方カルテ（番外編） ══ */
+.k-sl{margin:10px 12px;border:1.5px solid var(--line);border-radius:14px;overflow:hidden}.k-sl div{display:flex;align-items:center;gap:10px;padding:11px 13px;font-size:14px;font-weight:700}.k-sl div+div{border-top:1px solid var(--line)}
+.k-sl small{display:block;font-size:11px;color:var(--grey);font-weight:600}.k-sl div>span:not(.av){flex:1}.k-sl button{background:var(--purple);color:#fff;font-weight:800;font-size:12px;padding:11px 14px;border-radius:10px;min-width:104px}.k-sl .on button{background:var(--pink)}
+.k-an{margin:16px 12px;border:1.5px solid var(--line);border-radius:16px;overflow:hidden}.k-an-h{background:var(--purple);color:#fff;padding:18px 16px 16px}.k-an-h small{font-size:11px;font-weight:700;opacity:.8}.k-an-h h2{font-size:17px;font-weight:800;margin-top:6px}
+.k-an-h .k-ty{font-family:'Dela Gothic One','Noto Sans JP',sans-serif;font-weight:400;font-size:29px;color:var(--lt);line-height:1.3}.k-an-h p{font-size:13px;font-weight:600;opacity:.92}
+.k-nu{display:flex;gap:8px;margin-top:14px;font-size:10.5px;font-weight:600}.k-nu div{flex:1;background:rgba(255,255,255,.12);border-radius:10px;padding:8px 6px;text-align:center;white-space:nowrap}.k-nu b{display:block;font-size:16px;font-weight:800}.k-nu i{font-style:normal;font-size:10px}
+.k-an section{padding:15px 16px;border-top:1px solid var(--line)}.k-an h3{font-size:14px;font-weight:800;margin-bottom:8px}.k-an section p{font-size:13px;line-height:1.75;font-weight:600}.k-nt{margin-top:8px;color:var(--grey);font-size:12px!important}
+.k-ag{display:grid;grid-template-columns:72px 1fr 38px 92px;gap:8px;align-items:center;font-size:12px;font-weight:700;padding:5px 0}.k-ag i{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.k-ag u{display:block;height:100%;background:var(--pink);border-radius:4px}.k-ag b{text-align:right}.k-ag em{font-style:normal;font-size:10.5px;color:var(--grey)}
+.k-tm{display:grid;grid-template-columns:66px 1fr;gap:2px 10px;padding:9px 11px;border-radius:11px;background:#E9FBF3;align-items:center;font-size:14px}.k-tm+.k-tm{margin-top:7px}.k-tm.ng{background:#FDEBF2}.k-tm span{grid-row:1/3;font-size:12px;font-weight:800;color:var(--green)}.k-tm.ng span{color:var(--pink)}.k-tm em{font-style:normal;font-size:12px;font-weight:600;color:var(--grey)}
+.k-an table{width:100%;font-size:12.5px;font-weight:700;border-collapse:collapse}.k-an td{padding:7px 0}.k-an td+td{text-align:right}.k-an tr+tr td{border-top:1px solid var(--line)}.k-mi{color:var(--pink)}
+.k-mm{display:grid;grid-template-columns:64px 1fr;gap:10px;font-size:12.5px;font-weight:600;line-height:1.6;padding:5px 0}.k-mm .g{color:var(--green)}.k-mm .b{color:var(--pink)}.k-mm b{font-size:14px}
+.k-tp{background:var(--panel)}.k-tp ol{padding-left:20px;font-size:13px;line-height:1.7;font-weight:500}.k-tp li+li{margin-top:8px}
+.k-an{--lt:#00FF87}.k-an{--green:#00875A}.k-sl button{border:none;cursor:pointer}
+.k-lg{padding:0 14px 6px;font-size:12px;font-weight:600;line-height:1.9}
 </style>
 </head>
 <body>
@@ -796,6 +811,7 @@ input,select{font-family:var(--body),'Noto Sans JP',sans-serif}
       <button data-tab="table">順位表</button>
       <button data-tab="money">収支・戦績</button>
       <button data-tab="record">新聞</button>
+      <button data-tab="karte">カルテ</button>
       <button data-tab="season">年間予想</button>
       <button data-tab="club">クラブ</button>
       <button data-tab="sound">テーマ</button>
@@ -977,7 +993,7 @@ const fxOf = gw => FIXTURES.filter(f=>f.gw===gw).sort((x,y)=>x.ko-y.ko);
 let state = null, db = null, curGw = 1, curTab = 'match', tableMode = 'short', lastScrolledTab = null;
 /* ネタバレ防止：終わった試合の結果は最初から隠す。「結果を見る」で開けた試合は端末に覚えとく。
    キックオフから3日たった試合は自動で開く（そこまで来たらもうネタバレやない） */
-const NB_TABS = ['table','money','record'];
+const NB_TABS = ['table','money','record','karte'];
 const NB_AUTO = 3*86400000;
 const nbOpen = new Set((()=>{ try{ return JSON.parse(localStorage.getItem('plnote-nbopen')||'[]'); }catch(e){ return []; } })());
 function nbSave(){ try{ localStorage.setItem('plnote-nbopen', JSON.stringify([...nbOpen])); }catch(e){} }
@@ -1980,6 +1996,7 @@ function render(){
   else if(curTab==='table') v.innerHTML = viewTable();
   else if(curTab==='money') v.innerHTML = viewMoney();
   else if(curTab==='record') v.innerHTML = viewRecord();
+  else if(curTab==='karte') v.innerHTML = viewKarte();
   else if(curTab==='club'){ v.innerHTML = viewClub(); }
   else if(curTab==='sound') v.innerHTML = viewSound();
   else if(curTab==='members') v.innerHTML = viewMembers();
@@ -2011,7 +2028,7 @@ const XMAS_LOSE = [['🧦','片方だけの靴下','もう片方はサンタも�
   ['🍗','チキンの骨','身はさんふぁんが食べた'],['📦','空の箱','リボンだけは本気で結んだ'],['🔌','ツリーの電源コード','ツリー本体は付いてへん']];
 const xmasDraws = () => ((state&&state.xmas)||{}).draw || {};
 const XMAS_WIN = {
-  ana :['🔮','分析タダ券','誰か1人ぶんの賭け方の分析を、タダで見れる。分析ができたら使えるで'],
+  ana :['🔮','分析タダ券','誰か1人ぶんの賭け方の分析を、タダで見れる。カルテのタブで使えるで'],
   sake:['🍻','一杯おごる券','次に会うたとき、さんふぁんが一杯おごる'] };
 const xmasPrize = r => r==='win' ? 'ana' : (XMAS_WIN[r] ? r : null);
 const xmasItem = r => XMAS_WIN[xmasPrize(r)] || XMAS_LOSE[r] || ['📦','ハズレ',''];
@@ -2088,6 +2105,158 @@ async function xmasDraw(){
     ov.querySelector('button').onclick=()=>{ ov.remove(); xmasBusy=false; render(); };
   },2450);
 }
+/* 賭け方の診断。rows = [{p,gw,ko,h,a,mode,back,opp,margin,draw,home,fav,minor,win,void,delta,lateH,chg,nom,with:[同じ票の人],label}] */
+const anaPct=(a,f)=>a.length?a.filter(f).length/a.length:0, anaAvg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+function anaStat(rows,p){
+  const all=rows.filter(r=>r.p===p), r=all.filter(x=>!x.void), side=all.filter(x=>x.back);
+  const T={}; r.forEach(x=>{ if(!x.back) return; const t=T[x.back]=T[x.back]||{c:x.back,n:0,w:0,d:0}; t.n++; if(x.win)t.w++; t.d+=x.delta; });
+  const U={}; r.forEach(x=>{ if(!x.back) return; U[x.opp]=(U[x.opp]||0)+1; });
+  const teams=Object.values(T);
+  const M={}; r.forEach(x=>{ const m=M[x.mode]=M[x.mode]||{n:0,w:0,d:0}; m.n++; if(x.win)m.w++; m.d+=x.delta; });
+  const tm=all.filter(x=>x.lateH!=null);
+  return { p, n:all.length, dec:r.length, w:r.filter(x=>x.win).length, rate:anaPct(r,x=>x.win), net:r.reduce((s,x)=>s+x.delta,0), M, teams, U,
+    fav:anaPct(side.filter(x=>x.fav!=null),x=>x.fav), home:anaPct(side,x=>x.home), minor:anaPct(all,x=>x.minor), draw:anaPct(all.filter(x=>x.mode==='3way'),x=>x.draw),
+    bold:anaPct(side,x=>x.margin>=2), late:anaPct(tm,x=>x.lateH<3), chg:anaAvg(all.map(x=>x.chg||0)),
+    mw:anaPct(r.filter(x=>x.minor),x=>x.win), mn:r.filter(x=>x.minor).length, nomR:r.filter(x=>x.nom), rows:r };
+}
+const ANA_TYPE={
+ minor:['一匹狼','人と同じ票を入れたら負けやと思っとる'], minor_:['空気読み名人','気づいたらみんなと同じとこにおる'],
+ fav:['長いもの巻かれ師','順位表の上から順に信じるタイプ'], fav_:['番狂わせ待ち','弱いほうに夢を見るタイプ'],
+ home:['地元のおっちゃん','アウェイの遠征費まで心配しとる'], home_:['アウェイの旅人','ホームの声援は聞こえてへん'],
+ bold:['大差ロマン派','1-0では満足でけへん体'], late:['締切の番人','時計を見てからが本番'], late_:['せっかち','考える前に指が動いとる'],
+ chg:['迷える子羊','1回目の自分を信じてへん'], draw:['引き分け職人','平和を愛する男'], rate:['ふつうに上手い人','クセがないのがクセ'] };
+const anaBase = t => t.replace('_','');
+const anaZ = (S,k,s) => { const v=S.map(x=>x[k]), m=anaAvg(v), sd=Math.sqrt(anaAvg(v.map(x=>(x-m)**2))); return sd>1e-9 ? (s[k]-m)/sd : -9; };
+/* 5人とも違う型。平均からのズレの合計が一番でかくなる組み合わせを総当たりで選ぶ */
+function anaTypes(S){
+  const ks=Object.keys(ANA_TYPE), Z=S.map(s=>ks.map(t=>{ const z=anaZ(S,anaBase(t),s); if(z===-9) return -9;
+    const y=t.endsWith('_')?-z:z; return (y>0?y:y*3-1)-(t==='rate'?.4:0); }));
+  let best=-1e9, pick=null; const used=new Set(), cur=[];
+  (function go(i,sum){ if(i===S.length){ if(sum>best){best=sum;pick=cur.slice();} return; }
+    ks.forEach((t,k)=>{ if(used.has(k)) return; used.add(k); cur.push(t); go(i+1,sum+Z[i][k]); cur.pop(); used.delete(k); }); })(0,0);
+  return Object.fromEntries(S.map((s,i)=>[s.p,pick[i]]));
+}
+const anaSg=n=>(n>0?'+':n<0?'−':'±')+Math.abs(n).toLocaleString(), anaPc=x=>Math.round(x*100)+'%', ANA_MODE={'3way':'3択',hc:'ハンデ2択',md:'点差当て'};
+function anaReport(rows,players,p,span){
+  const S=players.map(x=>anaStat(rows,x)), s=S.find(x=>x.p===p), ty=anaTypes(S)[p], [name,sub]=ANA_TYPE[ty];
+  const rank=k=>S.slice().sort((a,b)=>b[k]-a[k]).findIndex(x=>x.p===p)+1;
+  if(!s.dec || !s.teams.length) return `<div class="k-an"><section><h3>${esc(p)}</h3><p>まだ票が少なすぎて分析でけへん。</p></section></div>`;
+  const best=s.teams.slice().sort((a,b)=>b.d-a.d||b.n-a.n)[0], worst=s.teams.slice().sort((a,b)=>a.d-b.d||b.n-a.n)[0];
+  const g=(l,k,lo,hi)=>`<div class="k-ag"><span>${l}</span><i><u style="width:${Math.round(Math.min(1,s[k])*100)}%"></u></i><b>${anaPc(s[k])}</b><em>${rank(k)===1?hi:rank(k)===S.length?lo:`5人中${rank(k)}位`}</em></div>`;
+  const ms=Object.entries(s.M).sort((a,b)=>b[1].d-a[1].d), mb=ms[0], mw=ms[ms.length-1];
+  const F={}; players.forEach(q=>{ if(q!==p) F[q]=0; }); rows.filter(r=>r.p===p).forEach(r=>r.with.forEach(q=>F[q]=(F[q]||0)+1));
+  const fr=Object.entries(F).sort((a,b)=>b[1]-a[1]), mate=fr[0], far=fr[fr.length-1];
+  const srt=s.rows.slice().sort((a,b)=>b.delta-a.delta||b.gw-a.gw), top=srt[0], bot=srt[srt.length-1];
+  const nw=anaPct(s.nomR,x=>x.win), nd=s.nomR.reduce((x,y)=>x+y.delta,0);
+  const rk=(k,low)=>{ const n=low?S.length+1-rank(k):rank(k); return n===1?`5人の中で一番${low?'低い':'高い'}`:`5人中${rank(k)}位`; };
+  const read={
+   minor:`少数派に回った割合は${anaPc(s.minor)}で、${rk('minor')}。${!s.mn?'':s.mw>=.5?`しかも少数派のときの的中は${anaPc(s.mw)}。ただのひねくれやなくて、ほんまに見えとる。`:`ただ少数派のときの的中は${anaPc(s.mw)}。逆を張ること自体が目的になっとる。`}`,
+   minor_:`少数派に回った割合は${anaPc(s.minor)}で、${rk('minor',1)}。勝つときも負けるときも、だいたい誰かと一緒。`,
+   fav:`順位が上のほうに賭けた割合は${anaPc(s.fav)}で、${rk('fav')}。${s.net>=0?'手堅くて、ちゃんと貯金もできとる。':'堅いはずやのに赤字。番狂わせの日にまとめて持っていかれとる。'}`,
+   fav_:`順位が上のほうに賭けた割合は${anaPc(s.fav)}で、${rk('fav',1)}。${s.net>=0?'それで黒字なんやから、見る目がある。':'夢は見れたけど、財布は軽くなっとる。'}`,
+   home:`ホーム側に賭けた割合は${anaPc(s.home)}で、${rk('home')}。迷ったらホーム、が体に染みついとる。`,
+   home_:`ホーム側に賭けた割合は${anaPc(s.home)}で、${rk('home',1)}。わざわざ敵地のほうを選びよる。`,
+   bold:`2点差以上の勝ちに賭けた割合は${anaPc(s.bold)}で、${rk('bold')}。スコアの夢を見がち。`,
+   late:`締切3時間前を切ってから入れた票が${anaPc(s.late)}で、${rk('late')}。スタメンを見とるんか、忘れとっただけかは本人しか知らん。`,
+   late_:`締切3時間前を切ってからの票は${anaPc(s.late)}だけで、${rk('late',1)}。ケガ人のニュースが出るころには、もう賭け終わっとる。`,
+   chg:`1試合あたり平均${s.chg.toFixed(1)}回、票を変えとる。最初の直感をもうちょい信じてもええ。`,
+   draw:`3択のうち${anaPc(s.draw)}がドロー。みんなが見てへんとこを見とる。`,
+   rate:`的中率は${anaPc(s.rate)}で、${rk('rate')}。派手さはないけど、気づいたら上におるタイプ。` }[ty];
+  const tip=[];
+  const soft=s.teams.filter(t=>t.d<0).sort((a,b)=>b.n*-b.d-a.n*-a.d)[0];
+  if(soft) tip.push(`<b>${esc(jp(soft.c))}の試合を指名する。</b>${soft.n}回賭けて${soft.w}勝、${anaSg(soft.d)}。それでもまた乗ってくるから、逆側に回る`);
+  if(mw&&mw[1].d<mb[1].d) tip.push(`<b>${ANA_MODE[mw[0]]}で勝負する。</b>${mw[1].n}回で的中${anaPc(mw[1].w/mw[1].n)}、一番苦手な形式。${ANA_MODE[mb[0]]}${mb[1].d>0?'は得意やから避ける':'のほうがまだマシやから避ける'}`);
+  if(s.home>=.55) tip.push(`<b>強いアウェイチームの試合を選ぶ。</b>ホーム側に${anaPc(s.home)}寄るから、勝手に逆へ行ってくれる`);
+  else if(s.home<=.45) tip.push(`<b>ホームが堅い試合を選ぶ。</b>アウェイ側に${anaPc(1-s.home)}賭けるから、ホームが勝つだけで差がつく`);
+  else tip.push(`<b>ホームかアウェイかでは釣られへん。</b>ほぼ半々に賭けとるから、場所以外で差をつける`);
+  const X=[['fav','上位のチームに乗る','順位が下のチームに乗る'],['home','ホームに寄る','アウェイに寄る'],['minor','みんなと違うほうへ行く','みんなと同じほうへ行く'],['bold','大差に賭ける','僅差に賭ける'],['late','ギリギリまで待つ','早々に決めてまう']]
+    .filter(x=>x[0]!==anaBase(ty)).map(x=>{ const v=S.map(q=>q[x[0]]),m=anaAvg(v),sd=Math.sqrt(anaAvg(v.map(q=>(q-m)**2)))||1,q=(s[x[0]]-m)/sd; return [Math.abs(q),q>0?x[1]:x[2]]; }).sort((a,b)=>b[0]-a[0]);
+  const second=`それと、5人の中では<b>${X[0][1]}</b>クセが強め。`;
+  return `<div class="k-an"><div class="k-an-h"><small>賭け方カルテ　${span}</small><h2>${esc(p)}</h2><div class="k-ty">${name}</div><p>${sub}</p>
+    <div class="k-nu"><div><b>${s.w}<i>勝</i>${s.dec-s.w}<i>敗</i></b>不成立${s.n-s.dec}</div><div><b>${anaPc(s.rate)}</b>的中率</div><div><b>${anaSg(s.net)}</b>試合の収支</div></div></div>
+   <section><h3>どんな人か</h3><p>${read}${second}</p></section>
+   <section><h3>クセ</h3>${g('上位狙い','fav','順位表を見てへん','一番堅い')}${g('ホーム寄り','home','アウェイ派','一番ホーム派')}${g('少数派','minor','いつも多数派','一番のひねくれ')}${g('大差狙い','bold','僅差派','一番の夢追い人')}${g('締切ギリ','late','一番早い','一番ギリギリ')}</section>
+   <section><h3>クラブとの相性</h3>${best&&best.d>0?`<div class="k-tm ok"><span>金づる</span><b>${esc(jp(best.c))}</b><em>${best.n}回賭けて${best.w}勝　${anaSg(best.d)}</em></div>`:''}${worst&&worst.d<0?`<div class="k-tm ng"><span>裏切り者</span><b>${esc(jp(worst.c))}</b><em>${worst.n}回賭けて${worst.w}勝　${anaSg(worst.d)}</em></div>`:''}</section>
+   <section><h3>形式ごとの成績</h3><table>${ms.map(([k,m])=>`<tr><td>${ANA_MODE[k]}</td><td>${m.w}勝${m.n-m.w}敗</td><td>${anaPc(m.w/m.n)}</td><td class="${m.d<0?'k-mi':''}">${anaSg(m.d)}</td></tr>`).join('')}</table>
+    ${s.nomR.length?`<p class="k-nt">自分で指名した試合は${s.nomR.length}戦で的中${anaPc(nw)}、${anaSg(nd)}。${nw>s.rate+.05?'自分の土俵では強い':nw<s.rate-.05?'自分で選んどいて負けとる':'人の指名と変わらん'}</p>`:''}</section>
+   <section><h3>人間関係</h3>${mate?`<p>一番気が合うのは<b>${esc(mate[0])}</b>（同じ票${mate[1]}回）。${far[0]!==mate[0]?`一番合わんのは<b>${esc(far[0])}</b>（${far[1]}回だけ）。`:''}</p>`:'<p>誰とも票がかぶってへん。</p>'}</section>
+   <section><h3>忘れられへん試合</h3>${top.delta>0?`<div class="k-mm"><b class="g">${anaSg(top.delta)}</b><span>第${top.gw}節 ${esc(jp(top.h))} 対 ${esc(jp(top.a))}<br>${esc(top.label)} に賭けて的中</span></div>`:''}${bot.delta<0?`<div class="k-mm"><b class="b">${anaSg(bot.delta)}</b><span>第${bot.gw}節 ${esc(jp(bot.h))} 対 ${esc(jp(bot.a))}<br>${esc(bot.label)} に賭けて撃沈</span></div>`:''}</section>
+   <section class="k-tp"><h3>${esc(p)}に勝つ方法</h3><ol>${tip.map(t=>`<li>${t}</li>`).join('')}</ol></section></div>`;
+}
+
+/* ══════ 賭け方カルテ（番外編・12/25〜） ══════
+   karte/{見る人}/{見られる人} = { gw, at, amt, to, free }
+   1人ぶん200ペリカ。順位・残高・最終ボーナスには一切入れへん。
+   使うのは結果が出た試合の票だけ。締切前の票は中身も有無も使わん */
+const KARTE_COST = 200;
+const kartePay = (me,p) => me!==ADMIN ? ADMIN : p;       /* さんふぁんが見るときは、見られる本人に払う */
+const karteOf = me => ((state.karte||{})[me]) || {};
+const karteTicket = me => !!me && !xmasBusy && !!xmasDraws()[me] && xmasPrize(xmasDraws()[me].r)==='ana' && !Object.values(karteOf(me)).some(x=>x.free);
+const karteGw = () => Math.max(0, ...[...new Set(betMatches().map(f=>f.gw))].filter(gwDone));
+let karteOpen = null;
+function karteRows(upto){
+  const tbl={};      /* その節が始まる前の順位（1試合あたり勝点→得失点差） */
+  const before = gw => { if(tbl[gw]) return tbl[gw]; const T={};
+    FIXTURES.forEach(f=>{ const s=f.gw<gw && scoreOf(f.key); if(!s) return;
+      [[f.h,s.h,s.a],[f.a,s.a,s.h]].forEach(([c,x,y])=>{ const t=T[c]=T[c]||{n:0,p:0,g:0}; t.n++; t.p+=x>y?3:x===y?1:0; t.g+=x-y; }); });
+    return tbl[gw]=T; };
+  const pw = (T,c) => T[c] ? T[c].p/T[c].n*100+T[c].g/T[c].n : null;
+  const out=[];
+  betMatches().filter(f=>f.gw<=upto).forEach(f=>{
+    const r=settleMatch(f.key); if(r.pending) return;
+    const picks=shownPicks(f.key), cfg=betCfg(f.key), who=PLAYERS.filter(p=>picks[p]); if(who.length<2) return;
+    const T=before(f.gw), ph=pw(T,f.h), pa=pw(T,f.a);
+    who.forEach(p=>{
+      const v=picks[p], cond=cfg.condTeam==='H'?'H':'A', oth=cond==='H'?'A':'H';
+      let side=null, margin=0;
+      if(cfg.mode==='hc'){ side=v; margin = v===cond ? Number(cfg.margin)||0 : 0; }
+      else if(cfg.mode==='md'){ side = v==='1' ? oth : cond; margin = Number(v)-1; }
+      else side = v==='D' ? null : v;
+      const same=who.filter(q=>q!==p && picks[q]===v), at=betAt(f.key,p), hs=betHistory(f.key,p);
+      const mine=side==='H'?ph:pa, your=side==='H'?pa:ph;
+      out.push({ p, gw:f.gw, h:f.h, a:f.a, mode:cfg.mode, back:side?(side==='H'?f.h:f.a):null, opp:side==='H'?f.a:f.h, margin, draw:v==='D', home:side==='H',
+        fav:(side && ph!=null && pa!=null && ph!==pa) ? mine>your : null, minor:(same.length+1)*2<who.length, win:v===resultOf(f.key), void:!!r.void, delta:r.delta[p],
+        lateH:at && at<f.ko ? Math.max(0,(deadlineOf(f)-at)/3600000) : null, chg:Math.max(0,hs.length-1), nom:f.nomBy===p, with:same, label:optLabel(f.key,f,v,true) });
+    });
+  });
+  return out;
+}
+function viewKarte(){
+  const me=meNow(), mine=me?karteOf(me):{}, g=karteGw(), tk=karteTicket(me);
+  let h=`<div class="sec"><h2><span class="kick">EXTRA</span>賭け方カルテ</h2><p>1人ぶん<b>${KARTE_COST}ペリカ</b>。型もクセも弱点も、5人とも中身が違う。<br>
+    番外編やから、順位にも残高にも入らへん。結果が出た試合の票だけで作っとる</p></div>`;
+  if(!g) return h+`<div class="empty">節が終わったら見れるようになる</div>`;
+  if(tk) h+=`<div class="sec" style="padding-top:0"><p>🔮 <b style="color:var(--pink)">分析タダ券</b>を持っとる。最初の1人ぶんがタダになる</p></div>`;
+  h+=`<div class="k-sl">${PLAYERS.map(p=>{ const x=mine[p], on=karteOpen===p && x, old=x && x.gw<g;
+    const cost=me===ADMIN&&p===me ? '自分のはタダ' : tk ? 'タダ券で見る' : KARTE_COST+'ペリカ';
+    return `<div class="${on?'on':''}">${avatar(p,28)}<span>${esc(p)}<small>${x?`第${x.gw}節まで購入済み`:'中身は見てからのお楽しみ'}</small></span>
+      <button data-karte="${esc(p)}">${on?'閉じる':x?'見る':cost}</button></div>${on&&old?`<div><span><small>第${g}節までの新しいカルテが出とる</small></span><button data-kbuy="${esc(p)}">${cost}</button></div>`:''}`; }).join('')}</div>`;
+  const o=karteOpen && mine[karteOpen];
+  if(o){ const rows=karteRows(o.gw), g0=rows.length?rows[0].gw:1; h+=anaReport(rows,PLAYERS,karteOpen,`第${g0}〜${o.gw}節`); }
+  const log=Object.values((state.karte||{})._log||{}).sort((a,b)=>b.at-a.at);
+  h+=`<div class="divider"></div><div class="sec"><h2><span class="kick">LOG</span>誰が誰のを見たか</h2><p>払うのは直接、さんふぁんに。さんふぁんが見たときは、見られた本人に払う</p></div>`;
+  if(!log.length) return h+`<div class="empty">まだ誰も買うてへん</div>`;
+  const owe={}; log.forEach(x=>{ if(x.amt) owe[x.by+'→'+x.to]=(owe[x.by+'→'+x.to]||0)+x.amt; });
+  h+=`<div class="k-lg">${log.map(x=>`${stamp(x.at)}　<b>${esc(x.by)}</b> が <b>${esc(x.p)}</b> のカルテを見た（${x.free?'タダ券':x.amt?x.amt+'ペリカ':'無料'}）`).join('<br>')}</div>`;
+  const ow=Object.entries(owe); if(ow.length) h+=`<div class="sec"><h2>番外編の支払い</h2></div><div class="k-lg">${ow.map(([k,n])=>`${esc(k.replace('→',' → '))}　<b>${n.toLocaleString()}ペリカ</b>`).join('<br>')}</div>`;
+  return h;
+}
+async function karteBuy(p){
+  const me=await whoAmI(); if(!me) return;
+  const g=karteGw(), had=karteOf(me)[p]; if(!g) return;
+  if(had && had.gw>=g){ karteOpen=p; render(); return; }
+  const self=me===ADMIN && p===me, free=!self && karteTicket(me), amt=self||free?0:KARTE_COST, to=kartePay(me,p);
+  if(!self && !await ask(`${p} のカルテ（第${g}節まで）を見る？\n\n${free?'分析タダ券を使う（1回だけ）':`${amt}ペリカを ${to} に払う`}\n順位と残高には影響なし。見たことは全員に見える`)) return;
+  let rs;
+  const at=Date.now(), rec={ gw:g, at, amt, to, free };
+  try{ rs=await db.ref(`${ROOT}/karte/${me}`).transaction(c=>{ c=c||{};
+      if((c[p] && c[p].gw>=g) || (free && Object.values(c).some(x=>x.free))) return;
+      c[p]={ ...rec, free:free || !!(c[p]&&c[p].free) }; return c; }, undefined, false);
+    if(rs.committed) await db.ref(`${ROOT}/karte/_log/k${at}_${PLAYERS.indexOf(me)}`).set({ by:me, p, gw:g, at, amt, to, free }); }
+  catch(e){ toast('通信がうまくいかんかった。もう一回押して'); return; }
+  karteOpen=p; render();
+}
+
 function renderHero(){
   const box=document.getElementById('heroBox');
   if(curTab==='club'){
@@ -3504,6 +3673,9 @@ function viewRules(){
     <b>新聞タブ</b>：節の指名試合が全部終わったら<b>週刊バスク新聞</b>が自動で発行される（記事はデータから自動で書かれる）。
     管理人が「編集長のひとこと」を1行だけ載せられる。アイコンから<b>異名</b>を登録しとくと、見出しでときどきその名前で呼ばれる。金は動かん。<br><br>
     <b>収支・戦績タブ</b>：収支ランキング（勝ち越しは貯金、負け越しは借金で表示。収支が同じなら貯金が多い方が上）、収支の推移グラフ、天敵とカモ、不成立メーカー（自分の指名試合で全員が同じ選択肢に張って、票が割れんかった回数）、戦績スタッツ、節ごとのMVP、罰金がまとめて見れる。<br><br>
+    <b>賭け方カルテ</b>（番外編）：カルテタブで、1人ぶん<b>${KARTE_COST}ペリカ</b>払うとその人の賭け方の分析が見れる。
+    払う相手は${esc(ADMIN)}。${esc(ADMIN)}が見るときは、見られる本人に払う。誰が誰のを見たかは全員に見える。
+    <b>順位・残高・最終ボーナスには入らへん</b>。使うのは結果が出た試合の票だけで、締切前の票は使わん。<br><br>
     <b>スコア予想</b>：指名された試合だけ、スコアを当てるおまけ。<b>お金は1ペリカも動かん。名誉だけ</b>。
     その試合に賭けてへん人も予想できる。<br>
     ・<b>ピタリ</b>（スコア完全一致）＝<b>3点＋🎯</b><br>
@@ -3544,6 +3716,9 @@ function viewRules(){
 
 /* ══════ 操作 ══════ */
 function bind(){
+  document.querySelectorAll('[data-karte]').forEach(b=>b.onclick=()=>{ const p=b.dataset.karte, me=meNow();
+    if(me && karteOf(me)[p]){ karteOpen = karteOpen===p ? null : p; render(); } else karteBuy(p); });
+  document.querySelectorAll('[data-kbuy]').forEach(b=>b.onclick=()=>karteBuy(b.dataset.kbuy));
   document.querySelectorAll('[data-xdraw]').forEach(b=>b.onclick=xmasDraw);
   const nbLock = !!document.querySelector('[data-nbunlock]');
   if(!nbLock && (curTab==='record' || curTab==='money')) bindRecord();
