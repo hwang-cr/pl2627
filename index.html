@@ -2001,15 +2001,20 @@ function crownSVG(){
 }
 window.crownSVG = crownSVG;
 /* ══════ クリスマス（2026/12/25 日本時間の1日だけ） ══════
-   xmas/draw/{名前} = { at, r:'win' | 0..4 }  … 1人1回。当たりは全体で1人
-   当たりの景品は、第17節の試合カードで名前の横に付く「サンタ公認」の称号だけ（賭けには影響なし）。
+   xmas/draw/{名前} = { at, r:'ana' | 'sake' | 0..4 }  … 1人1回。数字はハズレ
+   5本の中身：分析タダ券1、一杯おごる券1、ハズレ3。賭けには影響なし。
+   'win' は景品を決める前に出た当たり。分析タダ券として扱う。
    ガチャと飾りは日付で勝手に消える */
-const XMAS_FROM = Date.UTC(2026,11,24,15), XMAS_TO = Date.UTC(2026,11,25,15), XMAS_GW = 17;
+const XMAS_FROM = Date.UTC(2026,11,24,15), XMAS_TO = Date.UTC(2026,11,25,15);
 const isXmas = () => Date.now()>=XMAS_FROM && Date.now()<XMAS_TO;
 const XMAS_LOSE = [['🧦','片方だけの靴下','もう片方はサンタも知らん'],['📅','今年のカレンダー','残り6日、大事に使いや'],
   ['🍗','チキンの骨','身はさんふぁんが食べた'],['📦','空の箱','リボンだけは本気で結んだ'],['🔌','ツリーの電源コード','ツリー本体は付いてへん']];
 const xmasDraws = () => ((state&&state.xmas)||{}).draw || {};
-const xmasWinner = () => { const d=xmasDraws(); return Object.keys(d).find(p=>d[p] && d[p].r==='win') || null; };
+const XMAS_WIN = {
+  ana :['🔮','分析タダ券','誰か1人ぶんの賭け方の分析を、タダで見れる。分析ができたら使えるで'],
+  sake:['🍻','一杯おごる券','次に会うたとき、さんふぁんが一杯おごる'] };
+const xmasPrize = r => r==='win' ? 'ana' : (XMAS_WIN[r] ? r : null);
+const xmasItem = r => XMAS_WIN[xmasPrize(r)] || XMAS_LOSE[r] || ['📦','ハズレ',''];
 let xmasBusy = false;
 const XC = ['#C8102E','#0B5D3B','#F2C14E','#5B2D8E'];
 const XMACHINE = (()=>{
@@ -2045,9 +2050,9 @@ function xmasCard(){
   const d=xmasDraws(), me=meNow(), done=!!(me && d[me]) || xmasBusy;
   return `<div class="xg"><div class="xg-t">クリスマスガチャ<em>今日の24時まで</em></div>
     <div class="xg-s">${XMACHINE}<button class="xpull" data-xdraw="1" ${done?'disabled':''}>${done?'もう引いたで':'ガチャを回す'}</button>
-    <p>さんふぁんサンタから、1人1回だけのプレゼント。<br>5人の中で当たりは1人。当たったら<b>サンタ公認</b>の称号が付く<br>第${XMAS_GW}節のあいだ、試合カードの名前の横に出るで</p></div>
-    ${PLAYERS.map(p=>{ const x=(xmasBusy && p===me) ? null : d[p], l=x && XMAS_LOSE[x.r];
-      return `<div class="xrow">${avatar(p,24)}<span>${esc(p)}</span><span class="${x&&x.r==='win'?'w':''}">${!x?'まだ引いてへん':x.r==='win'?'🎅 当たり':l?`${l[0]} ${l[1]}`:'ハズレ'}</span></div>`; }).join('')}</div>`;
+    <p>さんふぁんサンタから、1人1回だけのプレゼント。<br>5本のうち当たりは2本<br><b>🔮 分析タダ券</b>　<b>🍻 一杯おごる券</b></p></div>
+    ${PLAYERS.map(p=>{ const x=(xmasBusy && p===me) ? null : d[p], l=x && xmasItem(x.r);
+      return `<div class="xrow">${avatar(p,24)}<span>${esc(p)}</span><span class="${x&&xmasPrize(x.r)?'w':''}">${!x?'まだ引いてへん':`${l[0]} ${l[1]}`}</span></div>`; }).join('')}</div>`;
 }
 async function xmasDraw(){
   if(xmasBusy) return;
@@ -2062,9 +2067,11 @@ async function xmasDraw(){
       cur = cur || {};
       if(cur[me]) return;
       const got = Object.values(cur), left = PLAYERS.length - got.length;
-      const win = !got.some(x=>x.r==='win') && Math.random() < 1/left;
+      /* 残っとるくじから1本。まだ出てへん当たり＋残りはハズレ */
+      const pool = Object.keys(XMAS_WIN).filter(k=>!got.some(x=>xmasPrize(x.r)===k));
       const rest = XMAS_LOSE.map((_,i)=>i).filter(i=>!got.some(x=>x.r===i));
-      cur[me] = { at:Date.now(), r: win ? 'win' : rest[Math.floor(Math.random()*rest.length)] };
+      while(pool.length < left) pool.push(rest.splice(Math.floor(Math.random()*rest.length),1)[0]);
+      cur[me] = { at:Date.now(), r: pool[Math.floor(Math.random()*pool.length)] };
       return cur;
     }, undefined, false);
   }catch(e){ xmasBusy=false; toast('通信がうまくいかんかった。もう一回押して'); render(); return; }
@@ -2074,10 +2081,10 @@ async function xmasDraw(){
   setTimeout(()=>ov.classList.add('go'),60);
   setTimeout(()=>ov.classList.add('out'),1450);
   setTimeout(()=>{
-    const w = got.r==='win', x = w ? null : XMAS_LOSE[got.r];
+    const w = !!xmasPrize(got.r), x = xmasItem(got.r);
     ov.innerHTML = (w?Array.from({length:40},(_,k)=>`<i class="xcf" style="left:${k*41%100}%;background:${XC[k%4]};animation-delay:-${(k*17%26)/10}s"></i>`).join(''):'')
-      + `<div class="xres ${w?'win':''}"><div class="e">${w?'🎅':x[0]}</div><h2>${w?'大当たり':'ハズレ'}</h2><h3>${w?'サンタ公認の称号':x[1]}</h3>
-        <p>${w?'今年いちばんええ子やったんはあんたや。第17節のあいだ、名前の横に称号が付くで':x[2]}</p><button>閉じる</button></div>`;
+      + `<div class="xres ${w?'win':''}"><div class="e">${x[0]}</div><h2>${w?'大当たり':'ハズレ'}</h2><h3>${x[1]}</h3>
+        <p>${w && me===ADMIN && xmasPrize(got.r)==='sake' ? '自分で自分に一杯おごる。メリークリスマス' : x[2]}</p><button>閉じる</button></div>`;
     ov.querySelector('button').onclick=()=>{ ov.remove(); xmasBusy=false; render(); };
   },2450);
 }
@@ -2279,8 +2286,7 @@ function ticket(f, nomBy){
 
   /* メンバー行 */
   /* 第6節だけ、復帰した人の名前に「電撃復帰」を付ける */
-  const nmTag = p => (f.gw===RETURN_GW && RETURNED.includes(p)) ? `<span class="rtag back">電撃復帰</span>`
-    : (f.gw===XMAS_GW && !xmasBusy && xmasWinner()===p) ? `<span class="rtag" style="background:#C8102E;color:#fff">🎅 サンタ公認</span>` : '';
+  const nmTag = p => (f.gw===RETURN_GW && RETURNED.includes(p)) ? `<span class="rtag back">電撃復帰</span>` : '';
   const rows = who.map(p=>{
     if(locked){
       const v = picks[p];
