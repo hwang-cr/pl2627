@@ -2038,7 +2038,7 @@ const XMAS_LOSE = [['🧦','片方だけの靴下','もう片方はサンタも�
   ['🍗','チキンの骨','身はさんふぁんが食べた'],['📦','空の箱','リボンだけは本気で結んだ'],['🔌','ツリーの電源コード','ツリー本体は付いてへん']];
 const xmasDraws = () => ((state&&state.xmas)||{}).draw || {};
 const XMAS_WIN = {
-  ana :['🔮','分析タダ券','売店のカルテを、好きなの1つタダで見れる'],
+  ana :['🔮','分析タダ券','売店のクラブカルテ、20クラブ全部がタダで見れる'],
   book:['📖','川口春奈ファースト写真集 直筆サイン入り','受け取り方は、さんふぁんに聞いてや'],
   sake:['🍻','一杯おごる券','次に会うたとき、さんふぁんが一杯おごる'] };
 const xmasPrize = r => r==='win' ? 'ana' : (XMAS_WIN[r] ? r : null);
@@ -2277,17 +2277,14 @@ const SALE_END = Date.UTC(2026,11,31,15);   /* 歳末大売り出し：日本時
 const onSale = () => Date.now() < SALE_END;
 const clubCost = () => onSale() ? CLUB_COST/2 : CLUB_COST;
 const SET_COST = 500;        /* 賭け方カルテ5人まとめ買い（ばら売り1,000の半額） */
-/* 払う相手。ふつうはさんふぁん。さんふぁんが買うときは、人のカルテ＝見られる本人、自分のカルテ・クラブ・まとめ買い＝他の4人で山分け（'split'） */
-const kartePay = (me,p) => me!==ADMIN ? ADMIN : (PLAYERS.includes(p) && p!==me) ? p : 'split';
-const payTo = to => to==='split' ? '他の4人で山分け' : to;
-const shopLog = () => Object.values((state.karte||{})._log||{}).filter(x=>x.to!==x.by || x.free || x.amt).sort((a,b)=>b.at-a.at);
-const shopShare = x => !x.amt ? [] : x.to==='split' ? PLAYERS.filter(q=>q!==x.by).map(q=>[q, x.amt/(PLAYERS.length-1)]) : [[x.to, x.amt]];
+/* 払う相手は全部さんふぁん。さんふぁんは店主やから全部そのまま見れて、買いもんの記録には入らへん */
+const shopLog = () => Object.values((state.karte||{})._log||{}).filter(x=>x.by!==ADMIN).sort((a,b)=>b.at-a.at);
 const shopWhat = x => isClubItem(x.p) ? 'クラブカルテ 20クラブセット' : x.p==='_set' ? '賭け方カルテ 5人まとめ買い' : `${itemName(x.p)} のカルテ`;
-/* 12/25の公開直後だけ、さんふぁんは自分の店のもんを無料で開けた。そのぶん（払う相手が本人）は買うたことにせん */
-const karteOf = me => Object.fromEntries(Object.entries(((state.karte||{})[me]) || {}).filter(([,x])=>x.to!==me || x.free || x.amt));
+const karteOf = me => me===ADMIN ? Object.fromEntries(PLAYERS.map(p=>[p,{ gw:karteGw() }])) : ((state.karte||{})[me]) || {};
 /* クラブカルテは20クラブで1つの商品。ばら売りしとった間に買うた人（c_）も全部見れる */
-const clubsOf = me => !!me && Object.keys(karteOf(me)).some(isClubItem);
-const karteTicket = me => !!me && !xmasBusy && !!xmasDraws()[me] && xmasPrize(xmasDraws()[me].r)==='ana' && !Object.values(karteOf(me)).some(x=>x.free);
+const clubsOf = me => me===ADMIN || !!me && Object.keys(karteOf(me)).some(isClubItem);
+/* 分析タダ券はクラブカルテ専用 */
+const karteTicket = me => !!me && me!==ADMIN && !xmasBusy && !!xmasDraws()[me] && xmasPrize(xmasDraws()[me].r)==='ana' && !Object.values(karteOf(me)).some(x=>x.free);
 /* まだ結果を見てない試合がある節は数えへん（ネタバレ防止） */
 const karteGw = () => Math.max(0, ...[...new Set(betMatches().map(f=>f.gw))].filter(g=>gwDone(g) && !nbPending(g).length));
 let karteOpen = null;
@@ -2412,7 +2409,7 @@ const shopManAd = () => adBox('賭け方カルテ',`あいつの財布の<br>開
 function viewShop(){
   const me=meNow(), mine=me?karteOf(me):{}, g=karteGw(), tk=karteTicket(me);
   let h=`<div class="sec"><div class="sh-t">${avatar(ADMIN,52)}<h2>${esc(ADMIN)}、<br>売店始めました</h2></div><p>作ったんも、売っとるんも、お金もらうんも${esc(ADMIN)}。<br>番外編やから、順位にも残高にも入らへん。<br>誰が何を買うたかは全員に見える</p></div>`;
-  if(tk) h+=`<div class="sec" style="padding-top:0"><p>🔮 <b style="color:var(--pink)">分析タダ券</b>を持っとる。好きなのを1つ、タダで選べる</p></div>`;
+  if(tk) h+=`<div class="sec" style="padding-top:0"><p>🔮 <b style="color:var(--pink)">分析タダ券</b>を持っとる。クラブカルテがタダでもらえる</p></div>`;
   h+=`<div class="divider"></div>${shopClubAd()}`;
   if(SHOP_CLUB){
     h+=`<div class="sp-s${onSale()?'':' off'}">${onSale()?`<em>歳末大売り出し</em><div><s>${CLUB_COST.toLocaleString()}</s><b>${clubCost().toLocaleString()}</b>ペリカ</div><strong>50%<br>OFF</strong><small>20クラブ全部セット。12月31日まで</small>`:`<div><b>${CLUB_COST.toLocaleString()}</b>ペリカ</div><small>20クラブ全部セット</small>`}</div>`;
@@ -2427,8 +2424,8 @@ function viewShop(){
   if(!g) h+=`<div class="empty">節が終わったら並ぶ</div>`;
   else {
     h+=`<div class="k-sl">${PLAYERS.map(p=>{ const x=mine[p], on=karteOpen===p && x, old=x && x.gw<g;
-      const cost=tk ? 'タダ券で見る' : KARTE_COST+'ペリカ';
-      return `<div class="${on?'on':''}">${avatar(p,28)}<span>${esc(p)}<small>${x?`第${x.gw}節まで購入済み`:'中身は見てからのお楽しみ'}</small></span>
+      const cost=KARTE_COST+'ペリカ';
+      return `<div class="${on?'on':''}">${avatar(p,28)}<span>${esc(p)}<small>${x?`第${x.gw}節まで`:'中身は見てからのお楽しみ'}</small></span>
         <button data-karte="${esc(p)}">${on?'閉じる':x?'見る':cost}</button></div>${on&&old?`<div><span><small>第${g}節までの新しいカルテが出とる</small></span><button data-kbuy="${esc(p)}">${cost}</button></div>`:''}`; }).join('')}</div>`;
     if(PLAYERS.filter(p=>!mine[p] || mine[p].gw<g).length>=3)
       h+=`<button class="sp-b" data-kset="1"><span><em>5人まとめ買い</em>全員ぶん。ばら売りの半額</span><span><s>${(KARTE_COST*PLAYERS.length).toLocaleString()}</s><b>${SET_COST}</b>ペリカ</span></button>`;
@@ -2446,16 +2443,15 @@ async function karteBuy(p){
   const me=await whoAmI(); if(!me) return;
   const g=karteGw(), had=karteOf(me)[p]; if(!g) return;
   if(had && had.gw>=g){ karteOpen=p; render(); shopScroll(); return; }
-  const free=karteTicket(me), amt=free?0:KARTE_COST, to=kartePay(me,p);
-  if(!await ask(`${itemName(p)} のカルテ（第${g}節まで）を買う？\n\n${free?'分析タダ券を使う（1回だけ）':`${amt.toLocaleString()}ペリカ\n払う相手：${payTo(to)}`}\n\nシーズン後に別で精算。順位と残高には影響なし。買うたことは全員に見える`)) return;
-  if(await karteSave(me, [p], { p, gw:g, amt, to, free })){ karteOpen=p; render(); shopScroll(); }
+  if(!await ask(`${itemName(p)} のカルテ（第${g}節まで）を買う？\n\n${KARTE_COST}ペリカ\n払う相手：${ADMIN}\n\nシーズン後に別で精算。順位と残高には影響なし。買うたことは全員に見える`)) return;
+  if(await karteSave(me, [p], { p, gw:g, amt:KARTE_COST, to:ADMIN, free:false })){ karteOpen=p; render(); shopScroll(); }
 }
 /* クラブカルテ20クラブセット */
 async function clubBuy(c){
   const me=await whoAmI(); if(!me) return;
   if(!clubsOf(me)){
-    const free=karteTicket(me), amt=free?0:clubCost(), to=kartePay(me,'_clubs');
-    if(!await ask(`クラブカルテを買う？（20クラブ全部、シーズン中ずっと更新）\n\n${free?'分析タダ券を使う（1回だけ）':`${amt.toLocaleString()}ペリカ${onSale()?`（定価${CLUB_COST.toLocaleString()}の半額）`:''}\n払う相手：${payTo(to)}`}\n\nシーズン後に別で精算。順位と残高には影響なし。買うたことは全員に見える`)) return;
+    const free=karteTicket(me), amt=free?0:clubCost(), to=ADMIN;
+    if(!await ask(`クラブカルテを買う？（20クラブ全部、シーズン中ずっと更新）\n\n${free?'分析タダ券を使う（1回だけ）':`${amt.toLocaleString()}ペリカ${onSale()?`（定価${CLUB_COST.toLocaleString()}の半額）`:''}\n払う相手：${ADMIN}`}\n\nシーズン後に別で精算。順位と残高には影響なし。買うたことは全員に見える`)) return;
     if(!await karteSave(me, ['_clubs'], { p:'_clubs', gw:karteGw(), amt, to, free })) return;
   }
   clubOpen=c||clubOpen; render(); if(c) shopScroll('clubOut');
@@ -2463,15 +2459,14 @@ async function clubBuy(c){
 /* 5人まとめ買い */
 async function karteSet(){
   const me=await whoAmI(), g=karteGw(); if(!me || !g) return;
-  const to=kartePay(me,'_set');
-  if(!await ask(`賭け方カルテを5人ぶんまとめて買う？（第${g}節まで）\n\n${SET_COST}ペリカ（ばら売りやと${(KARTE_COST*PLAYERS.length).toLocaleString()}）\n払う相手：${payTo(to)}${karteTicket(me)?'\n分析タダ券は使わんと残る':''}\n\nシーズン後に別で精算。順位と残高には影響なし。買うたことは全員に見える`)) return;
-  if(await karteSave(me, PLAYERS, { p:'_set', gw:g, amt:SET_COST, to, free:false })){ karteOpen=me; render(); shopScroll(); }
+  if(!await ask(`賭け方カルテを5人ぶんまとめて買う？（第${g}節まで）\n\n${SET_COST}ペリカ（ばら売りやと${(KARTE_COST*PLAYERS.length).toLocaleString()}）\n払う相手：${ADMIN}\n\nシーズン後に別で精算。順位と残高には影響なし。買うたことは全員に見える`)) return;
+  if(await karteSave(me, PLAYERS, { p:'_set', gw:g, amt:SET_COST, to:ADMIN, free:false })){ karteOpen=me; render(); shopScroll(); }
 }
 /* 買うた中身と支払いの記録を1回で書く（片方だけ残ることがないように） */
 async function karteSave(me, items, r){
   const at=Date.now();
   try{ const rs=await db.ref(`${ROOT}/karte`).transaction(k=>{ k=k||{}; const c=k[me]=k[me]||{};
-      if(items.every(p=>c[p] && !(c[p].to===me && !c[p].free && !c[p].amt) && (isClubItem(p) || c[p].gw>=r.gw)) || (r.free && Object.values(c).some(x=>x.free))) return;
+      if(items.every(p=>c[p] && (isClubItem(p) || c[p].gw>=r.gw)) || (r.free && Object.values(c).some(x=>x.free))) return;
       items.forEach(p=>{ c[p]={ gw:r.gw, at, amt:items.length>1?0:r.amt, to:r.to, free:r.free || !!(c[p]&&c[p].free) }; });
       k._log=k._log||{}; k._log[`k${at}_${PLAYERS.indexOf(me)}`]={ by:me, at, ...r }; return k; }, undefined, false);
     if(!rs.committed) toast('もう買うてあるで');
@@ -3324,7 +3319,7 @@ function viewMoney(){
   {
     const net={}; PLAYERS.forEach(p=>net[p]=0);
     LATER_PEN.forEach(x=>PLAYERS.filter(q=>q!==x.who).forEach(q=>{ net[q]+=PEN_STAKE; net[x.who]-=PEN_STAKE; }));
-    sl.forEach(x=>shopShare(x).forEach(([q,n])=>{ net[q]+=n; net[x.by]-=n; }));
+    sl.forEach(x=>{ net[ADMIN]+=x.amt||0; net[x.by]-=x.amt||0; });
     const row=(who,small,amt,cls)=>`<div class="pen-r">${avatar(who,24)}<div class="pen-x"><b>${esc(who)}</b><small>${small}</small></div><span class="amt ${cls||''}">${amt}</span></div>`;
     html += `<div class="divider"></div><div class="sec"><h2><span class="kick">LATER</span>シーズン後に精算</h2>
       <p>収支ランキングと最終ボーナスには入れへんぶん。罰金と売店の買いもんを、シーズンが終わったら別で精算する</p></div>`;
@@ -3332,10 +3327,10 @@ function viewMoney(){
     if(LATER_PEN.length) html += `<div class="lt-h">罰金</div><div class="pen">` + LATER_PEN.map(x=>{ const n=PLAYERS.length-1;
       return row(x.who, `${stamp(x.at)} · ${esc(x.why)}（他の${n}人に${PEN_STAKE.toLocaleString()}ずつ）`, `−${(n*PEN_STAKE).toLocaleString()}`, 'dn'); }).join('') + `</div>`;
     html += `<div class="lt-h">売店の買いもん</div>` + (sl.length ? `<div class="pen">` + sl.map(x=>
-      row(x.by, `${stamp(x.at)} · ${esc(shopWhat(x))}${x.free?'（タダ券）':x.amt?`（払う相手：${esc(payTo(x.to))}）`:'（無料）'}`, x.amt?`−${x.amt.toLocaleString()}`:'0', 'dn')).join('') + `</div>` : `<div class="empty">まだ誰も買うてへん</div>`);
+      row(x.by, `${stamp(x.at)} · ${esc(shopWhat(x))}${x.free?'（タダ券）':x.amt?`（払う相手：${esc(ADMIN)}）`:'（無料）'}`, x.amt?`−${x.amt.toLocaleString()}`:'0', 'dn')).join('') + `</div>` : `<div class="empty">まだ誰も買うてへん</div>`);
     const gs=PLAYERS.filter(p=>gd[p] && !(xmasBusy && p===meNow())).sort((a,b)=>gd[a].at-gd[b].at);
     if(gs.length) html += `<div class="lt-h">クリスマスガチャ2026の結果</div><div class="pen">` + gs.map(p=>{ const w=xmasPrize(gd[p].r), it=xmasItem(gd[p].r);
-      const used = w==='ana' ? (Object.values(karteOf(p)).some(x=>x.free) ? '（使用済み）' : '（まだ使ってへん）') : '';
+      const used = w==='ana' && p!==ADMIN ? (Object.values(karteOf(p)).some(x=>x.free) ? '（使用済み）' : '（まだ使ってへん）') : '';
       return row(p, `${gd[p].at?stamp(gd[p].at)+' · ':''}${it[0]} ${esc(it[1])}${used}`, w?'当たり':'ハズレ', w?'':'lose'); }).join('') + `</div>`;
   }
 
@@ -3900,8 +3895,7 @@ function viewRules(){
     <b>新聞タブ</b>：節の指名試合が全部終わったら<b>週刊バスク新聞</b>が自動で発行される（記事はデータから自動で書かれる）。
     管理人が「編集長のひとこと」を1行だけ載せられる。アイコンから<b>異名</b>を登録しとくと、見出しでときどきその名前で呼ばれる。金は動かん。<br><br>
     <b>収支・戦績タブ</b>：収支ランキング（勝ち越しは貯金、負け越しは借金で表示。収支が同じなら貯金が多い方が上）、収支の推移グラフ、天敵とカモ、不成立メーカー（自分の指名試合で全員が同じ選択肢に張って、票が割れんかった回数）、戦績スタッツ、節ごとのMVP、罰金がまとめて見れる。<br><br>
-    <b>売店</b>（番外編）：賭け方カルテは1人ぶん<b>${KARTE_COST}ペリカ</b>（5人まとめ買いは<b>${SET_COST}ペリカ</b>）、クラブカルテは20クラブ全部セットで<b>${CLUB_COST.toLocaleString()}ペリカ</b>（12/31までは半額）。払う相手は${esc(ADMIN)}。${esc(ADMIN)}が買うときは、人のカルテは見られる本人に、それ以外は他の4人で山分け。
-    支払いは収支・戦績タブの「シーズン後に精算」に自動で入る。
+    <b>売店</b>（番外編）：賭け方カルテは1人ぶん<b>${KARTE_COST}ペリカ</b>（5人まとめ買いは<b>${SET_COST}ペリカ</b>）、クラブカルテは20クラブ全部セットで<b>${CLUB_COST.toLocaleString()}ペリカ</b>（12/31までは半額）。払う相手は${esc(ADMIN)}。支払いは収支・戦績タブの「シーズン後に精算」に自動で入る。
     <b>賭け方カルテ</b>は5人それぞれの賭け方の分析。${SHOP_CLUB?'<b>クラブカルテ</b>はクラブの成績の分析で、1回買うたらシーズンの終わりまで更新される。':''}
     誰が何を買うたかは全員に見える。<b>順位・残高・最終ボーナスには入らへん</b>。使うのは結果が出た試合の票だけで、締切前の票は使わん。<br><br>
     <b>注目クラブ</b>：年間予想タブの一番下で選ぶ。金は動かん、ただのキャラ付けや。
