@@ -783,6 +783,9 @@ input,select{font-family:var(--body),'Noto Sans JP',sans-serif}
 .cb-g{display:grid;grid-template-columns:26px 1fr auto;gap:9px;align-items:center;font-size:12.5px;font-weight:600;padding:5px 0}.cb-g b{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11px;color:#fff}.cb-g .W{background:#00875A}.cb-g .D{background:#85798A}.cb-g .L{background:#C8003F}.cb-g em{font-style:normal;font-weight:800}
 .cb-v{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-size:13px;font-weight:800;gap:8px}.cb-v span{display:flex;align-items:center;gap:6px}.cb-v span:last-child{justify-content:flex-end}.cb-v em{font-style:normal;font-size:11px;color:var(--grey)}
 .cb-p{display:flex;gap:2px;border-radius:10px;overflow:hidden;margin:10px 0}.cb-p u{text-decoration:none;background:var(--purple);color:#fff;text-align:center;font-weight:800;font-size:15px;padding:8px 0;min-width:58px}.cb-p small{display:block;font-size:9.5px;font-weight:600}.cb-p .d{background:#85798A}.cb-p .a{background:#C8003F}
+.sp-s{position:relative;margin:6px 12px 12px;padding:14px 84px 13px 15px;border-radius:14px;background:#C8102E;color:#fff;font-size:12px;font-weight:700}
+.sp-s em{display:block;font-style:normal;font-family:'Dela Gothic One','Noto Sans JP',sans-serif;font-weight:400;font-size:19px;color:#FFE27A;line-height:1.3}.sp-s s{font-size:15px;margin-right:8px;opacity:.85}.sp-s b{font-size:27px;font-weight:800;margin-right:3px;line-height:1.25}.sp-s small{display:block;font-size:11px;font-weight:600}
+.sp-s strong{position:absolute;right:12px;top:50%;width:62px;height:62px;margin-top:-31px;border-radius:50%;background:#FFE27A;color:#C8102E;font-size:15px;font-weight:800;line-height:1.1;display:grid;place-items:center;text-align:center;transform:rotate(10deg)}.sp-s.off{background:var(--purple);padding-right:15px}
 .sp-g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 12px 8px}.sp-g button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:11px 2px 8px;font-size:10px;font-weight:700;color:var(--purple);cursor:pointer;display:grid;justify-items:center;gap:6px;line-height:1.3;min-height:78px}.sp-g .own{border-color:#00875A;background:#F0FBF6}.sp-g .on{border-color:var(--pink);background:#FDEBF2}
 </style>
 </head>
@@ -2259,7 +2262,11 @@ function anaReport(rows,players,p,span){
    karte/{見る人}/{見られる人} = { gw, at, amt, to, free }
    1人ぶん200ペリカ。順位・残高・最終ボーナスには一切入れへん。
    使うのは結果が出た試合の票だけ。締切前の票は中身も有無も使わん */
-const KARTE_COST = 200;
+const KARTE_COST = 200;      /* 賭け方カルテ */
+const CLUB_COST = 1000;      /* クラブカルテの定価 */
+const SALE_END = Date.UTC(2026,11,31,15);   /* 歳末大売り出し：日本時間 12/31 の24時まで半額。過ぎたら勝手に定価 */
+const onSale = () => Date.now() < SALE_END;
+const clubCost = () => onSale() ? CLUB_COST/2 : CLUB_COST;
 const kartePay = (me,p) => me!==ADMIN ? ADMIN : p;       /* さんふぁんが見るときは、見られる本人に払う */
 const karteOf = me => ((state.karte||{})[me]) || {};
 const karteTicket = me => !!me && !xmasBusy && !!xmasDraws()[me] && xmasPrize(xmasDraws()[me].r)==='ana' && !Object.values(karteOf(me)).some(x=>x.free);
@@ -2340,7 +2347,7 @@ function cbReport(M,clubs,c,nx,jp,cr){
     <section><h3>直近5試合</h3>${l5.slice().reverse().map(x=>`<div class="cb-g"><b class="${x.d>0?'W':x.d<0?'L':'D'}">${x.d>0?'勝':x.d<0?'敗':'分'}</b><span>${x.H?'ホーム':'アウェイ'}　${jp(x.o)}（${pos(x.o)}位）</span><em>${x.f}−${x.g}</em></div>`).join('')}</section>${nxt}</div>`;
 }
 
-const SHOP_CLUB = false;   /* クラブカルテの棚。デザインのOKが出たら true にする */
+const SHOP_CLUB = true;    /* クラブカルテの棚 */
 /* 第1〜16節の結果。アプリにスコアが入ってへん試合の穴埋めにだけ使う */
 const BAKED = {}; ("ARSCOV30,HULMUN20,EVECRY20,IPSSUN21,NFOLEE01,BRETOT30,BHAAVL40,MCIBOU21,NEWLIV22,FULCHE23;CRYMCI14,LIVNFO22,BOUEVE11,COVHUL01,TOTNEW02,CHEBHA43,LEEBRE11,SUNFUL10,MUNIPS52,AVLARS01;IPSLIV02,NEWBOU22,BRESUN11,BHALEE11,FULCRY23,MCICOV10,NFOTOT00,HULAVL00,EVEMUN22,ARSCHE21;BOUBRE22,AVLNFO12,CHEHUL22,CRYIPS23,LIVFUL00,TOTEVE00,SUNARS02,COVBHA05,MUNMCI01,LEENEW41;BRECHE30,TOTAVL23,BHAARS30,EVEIPS10,NEWHUL21,NFOCOV01,MCISUN53,LEECRY00,BOULIV01,FULMUN11;ARSLEE21,AVLBRE22,CHEBOU51,IPSFUL21,SUNBHA02,MUNTOT11,CRYNFO31,HULEVE22,LIVMCI03,COVNEW41;EVECHE02,BRELIV12,FULHUL10,MCIIPS32,NEWAVL01,BOUSUN20,BHACRY50,LEEMUN11,NFOARS01,TOTCOV31;IPSNFO11,AVLMCI21,ARSEVE20,COVFUL01,CHETOT02,CRYNEW02,HULBRE11,LIVBHA20,MUNBOU03,SUNLEE00;CHEMUN20,BOULEE20,BRENFO20,COVSUN31,HULIPS22,MCIBHA01,TOTCRY20,AVLFUL11,LIVARS01,NEWEVE01;EVECOV31,LEETOT10,ARSHUL10,FULNEW11,NFOMCI31,BHABRE20,CRYLIV13,IPSBOU12,SUNCHE10,MUNAVL44;MCIFUL11,BOUNFO20,AVLSUN00,CHELEE14,COVCRY32,TOTIPS20,NEWARS22,HULBHA20,LIVMUN40,BREEVE40;NFOCHE32,LEECOV30,MUNBRE04,IPSAVL22,EVELIV11,BHANEW01,CRYHUL23,SUNTOT02,FULBOU12,ARSMCI22;COVIPS20,CHECRY21,HULNFO11,LIVSUN21,MCILEE20,BREARS11,BOUBHA00,AVLEVE21,NEWMUN21,TOTFUL11;CHELIV30,AVLCRY33,BOUHUL02,LEEIPS21,MUNCOV31,NFOBHA00,BREMCI11,EVEFUL22,NEWSUN01,TOTARS11;FULBRE02,IPSNEW03,LIVLEE00,MCICHE33,ARSBOU41,BHAEVE21,SUNNFO22,COVAVL06,CRYMUN21,HULTOT20;BRENEW14,BOUCOV11,LEEFUL30,MCIHUL21,LIVTOT21,BHAIPS40,SUNCRY22,NFOEVE21,ARSMUN32,CHEAVL02").split(';').forEach((g,i)=>g.split(',').forEach(x=>{ BAKED['m'+(i+1)+'_'+x.slice(0,3)+'_'+x.slice(3,6)]={h:+x[6],a:+x[7]}; }));
 const clubMatches = () => FIXTURES.map(f=>{ const r=nbHide(f.key) ? null : (scoreOf(f.key)||BAKED[f.key]); return r ? { gw:f.gw, ko:f.ko, h:f.h, a:f.a, hs:Number(r.h), as:Number(r.a) } : null; }).filter(Boolean);
@@ -2349,14 +2356,15 @@ const isClubItem = k => k.startsWith('c_');
 const itemName = k => isClubItem(k) ? jp(k.slice(2)) : k;
 function viewShop(){
   const me=meNow(), mine=me?karteOf(me):{}, g=karteGw(), tk=karteTicket(me);
-  let h=`<div class="sec"><h2><span class="kick">SHOP</span>売店</h2><p>どれでも1つ<b>${KARTE_COST}ペリカ</b>。番外編やから、順位にも残高にも入らへん。<br>誰が何を買うたかは全員に見える</p></div>`;
+  let h=`<div class="sec"><h2><span class="kick">SHOP</span>売店</h2><p>番外編やから、順位にも残高にも入らへん。<br>誰が何を買うたかは全員に見える</p></div>`;
   if(tk) h+=`<div class="sec" style="padding-top:0"><p>🔮 <b style="color:var(--pink)">分析タダ券</b>を持っとる。好きなのを1つ、タダで選べる</p></div>`;
   h+=`<div class="divider"></div><div class="sec"><h2>クラブカルテ</h2><p>ホームとアウェイの強さ、点差の出方、賭け方べつの使い道、次の試合の確率。<br><b>1回買うたらシーズンの終わりまで、毎節勝手に更新される</b></p></div>`;
   if(SHOP_CLUB){
+    h+=`<div class="sp-s${onSale()?'':' off'}">${onSale()?`<em>歳末大売り出し</em><div><s>${CLUB_COST.toLocaleString()}</s><b>${clubCost().toLocaleString()}</b>ペリカ</div><strong>50%<br>OFF</strong><small>12月31日まで。1クラブの値段</small>`:`<div><b>${CLUB_COST.toLocaleString()}</b>ペリカ</div><small>1クラブの値段</small>`}</div>`;
     h+=`<div class="sp-g">${Object.keys(CLUBS).sort((a,b)=>jp(a).localeCompare(jp(b),'ja')).map(c=>{ const k='c_'+c; return `<button class="${karteOpen===k&&mine[k]?'on':mine[k]?'own':''}" data-karte="${k}">${crest(c,28)}<span>${esc(jp(c))}</span></button>`; }).join('')}</div>`;
     if(karteOpen && isClubItem(karteOpen) && mine[karteOpen]) h+=`<div id="shopOut">${cbReport(clubMatches(),Object.keys(CLUBS),karteOpen.slice(2),clubNext(karteOpen.slice(2)),x=>esc(jp(x)),x=>crest(x,20))}</div>`;
   } else h+=`<div class="empty">近日入荷</div>`;
-  h+=`<div class="divider"></div><div class="sec"><h2>賭け方カルテ</h2><p>5人それぞれの型、クセ、弱点、勝ち方。結果が出た試合の票だけで作っとる</p></div>`;
+  h+=`<div class="divider"></div><div class="sec"><h2>賭け方カルテ</h2><p>1人ぶん<b>${KARTE_COST}ペリカ</b>。5人それぞれの型、クセ、弱点、勝ち方。結果が出た試合の票だけで作っとる</p></div>`;
   if(!g) h+=`<div class="empty">節が終わったら並ぶ</div>`;
   else {
     h+=`<div class="k-sl">${PLAYERS.map(p=>{ const x=mine[p], on=karteOpen===p && x, old=x && x.gw<g;
@@ -2379,8 +2387,8 @@ async function karteBuy(p){
   const me=await whoAmI(); if(!me) return;
   const club=isClubItem(p), g=karteGw(), had=karteOf(me)[p]; if(!g && !club) return;
   if(had && (club || had.gw>=g)){ karteOpen=p; render(); shopScroll(); return; }
-  const self=me===ADMIN && (club || p===me), free=!self && karteTicket(me), amt=self||free?0:KARTE_COST, to=club ? ADMIN : kartePay(me,p);
-  if(!self && !await ask(`${itemName(p)} のカルテ（${club?'シーズン中ずっと更新':`第${g}節まで`}）を見る？\n\n${free?'分析タダ券を使う（1回だけ）':`${amt}ペリカを ${to} に払う`}\n順位と残高には影響なし。見たことは全員に見える`)) return;
+  const self=me===ADMIN && (club || p===me), free=!self && karteTicket(me), amt=self||free?0:club?clubCost():KARTE_COST, to=club ? ADMIN : kartePay(me,p);
+  if(!self && !await ask(`${itemName(p)} のカルテ（${club?'シーズン中ずっと更新':`第${g}節まで`}）を見る？\n\n${free?'分析タダ券を使う（1回だけ）':`${amt.toLocaleString()}ペリカ${club&&onSale()?`（定価${CLUB_COST.toLocaleString()}の半額）`:''}を ${to} に払う`}\n順位と残高には影響なし。見たことは全員に見える`)) return;
   let rs;
   const at=Date.now(), rec={ gw:g, at, amt, to, free };
   try{ rs=await db.ref(`${ROOT}/karte/${me}`).transaction(c=>{ c=c||{};
@@ -3807,7 +3815,7 @@ function viewRules(){
     <b>新聞タブ</b>：節の指名試合が全部終わったら<b>週刊バスク新聞</b>が自動で発行される（記事はデータから自動で書かれる）。
     管理人が「編集長のひとこと」を1行だけ載せられる。アイコンから<b>異名</b>を登録しとくと、見出しでときどきその名前で呼ばれる。金は動かん。<br><br>
     <b>収支・戦績タブ</b>：収支ランキング（勝ち越しは貯金、負け越しは借金で表示。収支が同じなら貯金が多い方が上）、収支の推移グラフ、天敵とカモ、不成立メーカー（自分の指名試合で全員が同じ選択肢に張って、票が割れんかった回数）、戦績スタッツ、節ごとのMVP、罰金がまとめて見れる。<br><br>
-    <b>売店</b>（番外編）：どれでも1つ<b>${KARTE_COST}ペリカ</b>。払う相手は${esc(ADMIN)}。
+    <b>売店</b>（番外編）：賭け方カルテは1人ぶん<b>${KARTE_COST}ペリカ</b>、クラブカルテは1クラブ<b>${CLUB_COST.toLocaleString()}ペリカ</b>（12/31までは半額）。払う相手は${esc(ADMIN)}。
     <b>賭け方カルテ</b>は5人それぞれの賭け方の分析で、${esc(ADMIN)}が見るときは見られる本人に払う。${SHOP_CLUB?'<b>クラブカルテ</b>はクラブの成績の分析で、1回買うたらシーズンの終わりまで更新される。':''}
     誰が何を買うたかは全員に見える。<b>順位・残高・最終ボーナスには入らへん</b>。使うのは結果が出た試合の票だけで、締切前の票は使わん。<br><br>
     <b>注目クラブ</b>：年間予想タブの一番下で選ぶ。金は動かん、ただのキャラ付けや。
