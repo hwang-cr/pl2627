@@ -754,6 +754,7 @@ input,select{font-family:var(--body),'Noto Sans JP',sans-serif}
 .gm-c .e{font-size:62px;line-height:1.2}.gm-c h2{font-family:'Dela Gothic One','Noto Sans JP',sans-serif;font-weight:400;font-size:27px;margin:6px 0}.gm-c h3{font-size:16px;font-weight:800}.gm-c p{font-size:12.5px;line-height:1.7;color:#6B5B6E;font-weight:600;margin:8px 0 0;opacity:1}.gm-c.win{background:#FFF4D0;box-shadow:0 0 0 4px #F2C14E,0 0 60px #F2C14E}.gm-c.win h2{color:#C8102E}.gm-c button{margin-top:18px;width:100%;padding:13px;border:0;border-radius:12px;background:#37003C;color:#fff;font-weight:800;font-size:14px;cursor:pointer}
 .gm-l{pointer-events:auto;width:100%;max-width:330px;background:#FFFDF6 repeating-linear-gradient(transparent 0 31px,#EADFD0 31px 32px);color:#37003C;border-radius:6px;padding:24px 20px 16px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5);animation:gml .6s cubic-bezier(.2,1.2,.4,1)}@keyframes gml{from{transform:translateY(120px) rotate(-7deg) scale(.5);opacity:0}}
 .gm-l small{font-size:12px;font-weight:700;color:#C8102E}.gm-l h2{font-family:'Dela Gothic One','Noto Sans JP',sans-serif;font-weight:400;font-size:28px;line-height:1.4;margin:14px 0 10px}.gm-l p{font-size:13px;font-weight:600;margin-bottom:18px}.gm-l div{display:grid;grid-template-columns:1fr 1fr;gap:10px}.gm-l button{border:2.5px solid #37003C;border-radius:13px;background:#fff;color:#37003C;padding:17px 4px;font-size:18px;font-weight:800;cursor:pointer}.gm-l button.on{background:#C8102E;border-color:#C8102E;color:#fff}.gm-l button:disabled:not(.on){opacity:.35}.gm-l em{display:block;font-style:normal;font-size:11.5px;font-weight:600;color:#6B5B6E;margin-top:12px}
+.xl-h{padding:12px 14px 4px;font-size:13px;font-weight:800;border-top:1.5px solid var(--line)}.xl-r{display:flex;align-items:center;gap:9px;padding:9px 14px}.xl-r div{flex:1;min-width:0;font-size:12.5px}.xl-r small{display:block;font-size:11px;font-weight:500;color:var(--grey);line-height:1.55}.xl-r>span:last-child{font-size:12px;font-weight:800;color:var(--grey);white-space:nowrap}.xl-r>span.w{color:#C8102E}
 .xt-b{display:flex;flex-wrap:wrap;gap:7px;padding:11px 12px 13px;border-top:1.5px dashed var(--line)}.xt-b b{flex:1 0 100%;font-size:11.5px;color:var(--grey)}.xt-b button{flex:1 1 auto;border:1.5px solid var(--purple);border-radius:10px;background:#fff;color:var(--purple);font-size:12.5px;font-weight:800;padding:11px 8px;cursor:pointer}
 .xagain{margin-top:12px;border:1.5px solid #C8102E;background:#fff;color:#C8102E;font-weight:800;font-size:12.5px;border-radius:12px;padding:10px 16px;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.xh *,.xg *{animation-duration:.01s!important;animation-iteration-count:1!important}}
@@ -2058,11 +2059,11 @@ window.crownSVG = crownSVG;
    飾りは日付で勝手に消える */
 const XMAS_FROM = Date.UTC(2026,11,24,15), XMAS_TO = Date.UTC(2026,11,25,15);
 /* クリスマスと売店の公開スイッチ。true の間は管理人にだけ見える（データはそのまま）。公開するときは false にするだけ */
-const HIDE_NEW = true;
+const HIDE_NEW = false;
 const showNew = () => !HIDE_NEW || !!(state && meNow()===ADMIN);
 const isXmas = () => showNew() && Date.now()>=XMAS_FROM && Date.now()<XMAS_TO;
 const XMAS_LOSE = [['🧦','片方だけの靴下','もう片方はサンタも知らん'],['📅','今年のカレンダー','残り6日、大事に使いや'],
-  ['🍗','チキンの骨','身はさんふぁんが食べた'],['📦','空の箱','リボンだけは本気で結んだ'],['🔌','ツリーの電源コード','ツリー本体は付いてへん'],['😜','ポカ蔵','よりによってポカ蔵。返品は受け付けてへん']];
+  ['🍗','チキンの骨','身はさんふぁんが食べた'],['📦','空の箱','リボンだけは本気で結んだ'],['🔌','ツリーの電源コード','ツリー本体は付いてへん'],['','ポカ蔵','']];
 const xmasDraws = () => ((state&&state.xmas)||{}).box || {};
 const xmasDone = p => !!xmasDraws()[p] && xmasDraws()[p].r!=null;
 const xmasLeft = () => PLAYERS.filter(p=>!xmasDone(p)).length;
@@ -2076,7 +2077,7 @@ const XMAS_WIN = {
 const XMAS_Q = {
   don:{ q:'ドンナルンマは、<br>ポカ蔵？', note:'はい か いいえ で答えてください', a:['はい','いいえ'], ok:'はい', win:'ana', ng:'xdon' },
   jak:{ q:'コナテか、<br>ジャケか。', note:'どっちか選んでください', a:['コナテ','ジャケ'], ok:'ジャケ', win:'book', ng:'xjak' } };
-const XMAS_NG = { xdon:['😜','君がポカ蔵','ドンナルンマをかばった罪は重い'], xjak:['😜','君もポカ蔵、な','そこはジャケやろ'] };
+const XMAS_NG = { xdon:['','君がポカ蔵',''], xjak:['','君もポカ蔵、な',''] };
 const xmasPrize = r => r==='win' ? 'ana' : (XMAS_WIN[r] ? r : null);
 const xmasItem = r => XMAS_WIN[xmasPrize(r)] || XMAS_NG[r] || XMAS_LOSE[r] || ['📦','ハズレ',''];
 let xmasBusy = false;
@@ -2104,15 +2105,24 @@ function xmasHero(sub){
       <rect x="80" y="152" width="24" height="16" rx="2" fill="#5B2D8E"/><path d="M92 152v16" stroke="#fff" stroke-width="3.5"/></svg>
     <div class="in"><div class="eyebrow">MATCHWEEK ${curGw}</div><h1>メリー<br>クリスマス</h1><div class="sub">${sub}</div></div></div>`;
 }
+/* 誰がどの箱を引いて、どの質問にどう答えたか。間違えられた手紙は残りの箱に戻るから、
+   その質問がもう出えへんと決まるまで（当てられたか、全員が開けたか）は、中身を伏せる */
+function xmasLog(p){
+  const d=xmasDraws(), x=d[p]; if(!x) return ''; const Q=XMAS_Q[x.q], box=`${x.box+1}番の箱`;
+  if(!Q) return `${box}。手紙なし`;
+  if(x.r==null) return `${box}。手紙を読み中`;
+  const open=!xmasLeft() || PLAYERS.some(q=>d[q] && d[q].r===Q.win);
+  return open ? `${box}。質問：${Q.q.replace('<br>','')} → <b>${esc(x.a)}</b>` : `${box}。手紙に答えた（質問は、もう出えへんと決まったら公開）`;
+}
 function xmasCard(){
   const d=xmasDraws(), me=meNow(), mine=me && d[me], left=xmasLeft();
   const boxes=XBOX.map((_,i)=>{ const p=PLAYERS.find(q=>d[q] && d[q].box===i), show=p && !(xmasBusy && p===me);
     return `<button class="gb${p?' got':''}${p&&p===me?' me':''}" ${p||mine||xmasBusy?'disabled':''} data-xbox="${i}" aria-label="${i+1}番の箱${p?'、'+esc(p)+'が選んだ':''}">${giftSvg(i,!!p)}
-      ${p?`<span>${avatar(p,20)}${esc(p)}</span><small>${!show?'開けとる途中':d[p].r==null?'✉️ 手紙を読み中':xmasItem(d[p].r)[0]+' '+esc(xmasItem(d[p].r)[1])}</small>`:`<span>${i+1}番</span>`}</button>`; }).join('');
+      ${p?`<span>${avatar(p,20)}${esc(p)}</span><small>${!show?'開けとる途中':d[p].r==null?'✉️ 手紙を読み中':(xmasItem(d[p].r)[0]+' '+esc(xmasItem(d[p].r)[1])).trim()}</small>`:`<span>${i+1}番</span>`}</button>`; }).join('');
   return `${HIDE_NEW?'<div class="hd-n">🔒 今はさんふぁんにしか見えてへん</div>':''}<div class="xg"><div class="xg-t">クリスマスギフトボックス<em>全員が開けるまで</em></div>
     <div class="xg-s"><p class="gb-l">${mine||xmasBusy ? (left?`まだ開けてへんのは ${PLAYERS.filter(p=>!xmasDone(p)).map(esc).join('、')}`:'全部開いた') : '好きな箱を1つ選んで。早い者勝ち'}</p>
     <div class="gbs">${boxes}</div>${mine && !xmasBusy ? `<button class="xagain" data-xagain="1">${mine.r==null?'✉️ 手紙に答える':'🎬 開けるとこをもう1回見る'}</button>` : ''}
-    <p>さんふぁんサンタから、1人1個だけのプレゼント。<br>リボンをほどいて開けてや。<b>手紙</b>が入っとったら、答えしだいで景品が当たる</p></div>${me===ADMIN?`<div class="xt-b"><b>試し見（さんふぁんにしか見えへん。何回でもOK、記録に残らん）</b><button data-xtry="don">ドンナルンマの手紙</button><button data-xtry="jak">ジャケの手紙</button><button data-xtry="">質問なし</button></div>`:''}</div>`;
+    <p>さんふぁんサンタから、1人1個だけのプレゼント。<br>リボンをほどいて開けてや。<b>手紙</b>が入っとったら、答えしだいで景品が当たる</p></div>${PLAYERS.filter(p=>d[p] && !(xmasBusy && p===me)).sort((a,b)=>d[a].at-d[b].at).map((p,i)=>(i?'':'<div class="xl-h">開けた記録</div>')+`<div class="xl-r">${avatar(p,24)}<div><b>${esc(p)}</b><small>${stamp(d[p].at)}　${xmasLog(p)}</small></div><span class="${xmasPrize(d[p].r)?'w':''}">${d[p].r==null?'':xmasPrize(d[p].r)?'当たり':'ハズレ'}</span></div>`).join('')}${me===ADMIN?`<div class="xt-b"><b>試し見（さんふぁんにしか見えへん。何回でもOK、記録に残らん）</b><button data-xtry="don">ドンナルンマの手紙</button><button data-xtry="jak">ジャケの手紙</button><button data-xtry="">質問なし</button></div>`:''}</div>`;
 }
 /* 箱を開けるムービー。giftMovie({box, win, icon, title, text, onClose})。質問の手紙つきは q と onAnswer（答え→{win,icon,title,text}） */
 function giftMovie(o){
@@ -2164,7 +2174,7 @@ function giftMovie(o){
     r.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{ if(ac&&ac.state==='suspended') ac.resume(); const all=[...r.querySelectorAll('button')], was=all.map(x=>x.disabled); all.forEach(x=>x.disabled=true); b.classList.add('on');
       const v=await o.onAnswer(b.dataset.a); if(!v){ all.forEach((x,i)=>x.disabled=was[i]); b.classList.remove('on'); toast('通信がうまくいかんかった。もう一回押して'); return; }
       Object.assign(o,v); r.innerHTML=''; SE.beat(); setTimeout(()=>{ next(5); boom(); },700); }); };
-  const result=()=>{ if(over) return; over=true; el.querySelector('[data-s]').remove(); const r=el.querySelector('.gm-r'); r.innerHTML=`<div class="gm-c ${o.win?'win':''}"><div class="e">${o.icon}</div><h2>${o.win?'大当たり':'ハズレ'}</h2><h3>${o.title}</h3><p>${o.text}</p><button>閉じる</button></div>`; r.querySelector('button').onclick=close; };
+  const result=()=>{ if(over) return; over=true; el.querySelector('[data-s]').remove(); const r=el.querySelector('.gm-r'); r.innerHTML=`<div class="gm-c ${o.win?'win':''}">${o.icon?`<div class="e">${o.icon}</div>`:''}<h2>${o.win?'大当たり':'ハズレ'}</h2><h3>${o.title}</h3>${o.text?`<p>${o.text}</p>`:''}<button>閉じる</button></div>`; r.querySelector('button').onclick=close; };
   const close=()=>{ cancelAnimationFrame(raf); window.removeEventListener('resize',fit); el.remove(); if(ac) ac.close(); o.onClose&&o.onClose(); };
   cv.addEventListener('pointerdown',tap); cv.addEventListener('click',()=>{ if(ac&&ac.state==='suspended') ac.resume(); }); el.querySelector('[data-s]').onclick=()=>{ turn=rib=3; if(o.q){ if(st<4) next(4); t=2; letter(); return; } if(st<4){ next(4); flash=1; (o.win?SE.win:SE.lose)(); } t=2; result(); };
   el.querySelector('[data-m]').onclick=e=>{ mute=!mute; e.target.textContent=mute?'🔇':'🔊'; };
@@ -3473,7 +3483,7 @@ function viewMoney(){
     const gs=PLAYERS.filter(p=>gd[p] && gd[p].r!=null && !(xmasBusy && p===meNow())).sort((a,b)=>gd[a].at-gd[b].at);
     if(gs.length) html += `<div class="lt-h">クリスマスギフトボックス2026の結果</div><div class="pen">` + gs.map(p=>{ const w=xmasPrize(gd[p].r), it=xmasItem(gd[p].r);
       const used = w==='ana' && p!==ADMIN ? (Object.values(karteOf(p)).some(x=>x.free) ? '（使用済み）' : '（まだ使ってへん）') : '';
-      return row(p, `${gd[p].at?stamp(gd[p].at)+' · ':''}${it[0]} ${esc(it[1])}${used}`, w?'当たり':'ハズレ', w?'':'lose'); }).join('') + `</div>`;
+      return row(p, `${gd[p].at?stamp(gd[p].at)+' · ':''}${it[0]} ${esc(it[1])}${used}<br>${xmasLog(p)}`, w?'当たり':'ハズレ', w?'':'lose'); }).join('') + `</div>`;
   }
 
   return html;
