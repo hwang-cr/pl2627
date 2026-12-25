@@ -752,6 +752,9 @@ input,select{font-family:var(--body),'Noto Sans JP',sans-serif}
 .gm .gm-s,.gm .gm-m{position:absolute;top:calc(14px + env(safe-area-inset-top));border:0;border-radius:20px;background:rgba(0,0,0,.4);color:#fff;font-weight:700;font-size:12px;padding:10px 15px;width:auto;margin:0;cursor:pointer}.gm-s{right:14px}.gm-m{left:14px}
 .gm-r{position:absolute;inset:0;display:grid;place-items:center;padding:24px;pointer-events:none}.gm-c{pointer-events:auto;background:#fff;color:#37003C;border-radius:22px;padding:26px 22px 22px;text-align:center;width:100%;max-width:320px;animation:gmp .45s cubic-bezier(.3,1.6,.6,1)}@keyframes gmp{from{transform:scale(.5);opacity:0}}
 .gm-c .e{font-size:62px;line-height:1.2}.gm-c h2{font-family:'Dela Gothic One','Noto Sans JP',sans-serif;font-weight:400;font-size:27px;margin:6px 0}.gm-c h3{font-size:16px;font-weight:800}.gm-c p{font-size:12.5px;line-height:1.7;color:#6B5B6E;font-weight:600;margin:8px 0 0;opacity:1}.gm-c.win{background:#FFF4D0;box-shadow:0 0 0 4px #F2C14E,0 0 60px #F2C14E}.gm-c.win h2{color:#C8102E}.gm-c button{margin-top:18px;width:100%;padding:13px;border:0;border-radius:12px;background:#37003C;color:#fff;font-weight:800;font-size:14px;cursor:pointer}
+.gm-l{pointer-events:auto;width:100%;max-width:330px;background:#FFFDF6 repeating-linear-gradient(transparent 0 31px,#EADFD0 31px 32px);color:#37003C;border-radius:6px;padding:24px 20px 16px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5);animation:gml .6s cubic-bezier(.2,1.2,.4,1)}@keyframes gml{from{transform:translateY(120px) rotate(-7deg) scale(.5);opacity:0}}
+.gm-l small{font-size:12px;font-weight:700;color:#C8102E}.gm-l h2{font-family:'Dela Gothic One','Noto Sans JP',sans-serif;font-weight:400;font-size:28px;line-height:1.4;margin:14px 0 10px}.gm-l p{font-size:13px;font-weight:600;margin-bottom:18px}.gm-l div{display:grid;grid-template-columns:1fr 1fr;gap:10px}.gm-l button{border:2.5px solid #37003C;border-radius:13px;background:#fff;color:#37003C;padding:17px 4px;font-size:18px;font-weight:800;cursor:pointer}.gm-l button.on{background:#C8102E;border-color:#C8102E;color:#fff}.gm-l button:disabled:not(.on){opacity:.35}.gm-l em{display:block;font-style:normal;font-size:11.5px;font-weight:600;color:#6B5B6E;margin-top:12px}
+.xt-b{display:flex;flex-wrap:wrap;gap:7px;padding:11px 12px 13px;border-top:1.5px dashed var(--line)}.xt-b b{flex:1 0 100%;font-size:11.5px;color:var(--grey)}.xt-b button{flex:1 1 auto;border:1.5px solid var(--purple);border-radius:10px;background:#fff;color:var(--purple);font-size:12.5px;font-weight:800;padding:11px 8px;cursor:pointer}
 .xagain{margin-top:12px;border:1.5px solid #C8102E;background:#fff;color:#C8102E;font-weight:800;font-size:12.5px;border-radius:12px;padding:10px 16px;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.xh *,.xg *{animation-duration:.01s!important;animation-iteration-count:1!important}}
 
@@ -2047,8 +2050,9 @@ function crownSVG(){
 window.crownSVG = crownSVG;
 /* ══════ クリスマス（2026/12/25 日本時間の1日だけ） ══════
    ギフトボックス5個から、早い者勝ちで1人1個選ぶ。
-   xmas/box/{名前} = { at, box:0..4, r:'ana' | 'book' | 0..5 }  … 数字はハズレ（5はポカ蔵で、必ず1個入る）
-   5個の中身：分析タダ券1、写真集1、ポカ蔵1、ほかのハズレ2。賭けには影響なし。
+   xmas/box/{名前} = { at, box:0..4, q:'don'|'jak'（質問の手紙）, a:選んだ答え, r:結果 }  … r がまだ無い＝手紙を読んどる途中
+   質問の手紙は2通。当てたら景品（XMAS_Q）、間違えたらその手紙は残りの箱に戻る。
+   2通とも当てられたら、残りの箱は質問なしのハズレ（r = 0..4）。賭けには影響なし。
    開けたら中身はすぐ全員に見える。箱は5人全員が開けるまで残って、最後の1個が開いて24時間たったら消える。
    xmas/draw は前のガチャの記録。もう使ってへん
    飾りは日付で勝手に消える */
@@ -2060,15 +2064,21 @@ const isXmas = () => showNew() && Date.now()>=XMAS_FROM && Date.now()<XMAS_TO;
 const XMAS_LOSE = [['🧦','片方だけの靴下','もう片方はサンタも知らん'],['📅','今年のカレンダー','残り6日、大事に使いや'],
   ['🍗','チキンの骨','身はさんふぁんが食べた'],['📦','空の箱','リボンだけは本気で結んだ'],['🔌','ツリーの電源コード','ツリー本体は付いてへん'],['😜','ポカ蔵','よりによってポカ蔵。返品は受け付けてへん']];
 const xmasDraws = () => ((state&&state.xmas)||{}).box || {};
-const xmasLeft = () => PLAYERS.filter(p=>!xmasDraws()[p]).length;
+const xmasDone = p => !!xmasDraws()[p] && xmasDraws()[p].r!=null;
+const xmasLeft = () => PLAYERS.filter(p=>!xmasDone(p)).length;
 /* 箱を出しとく間。飾り（isXmas）とは別 */
 const boxOn = () => showNew() && Date.now()>=XMAS_FROM && (Date.now()<XMAS_TO || xmasLeft()>0 || Date.now() < Math.max(...PLAYERS.map(p=>xmasDraws()[p].at))+86400000);
 const XMAS_WIN = {
   ana :['🔮','分析タダ券','売店で使える。クラブカルテ20クラブ全部か、賭け方カルテ1人ぶん、どっちかタダ'],
   book:['📖','川口春奈ファースト写真集 直筆サイン入り','受け取り方は、さんふぁんに聞いてや'],
   sake:['🍻','一杯おごる券','次に会うたとき、さんふぁんが一杯おごる'] };
+/* さんふぁんサンタからの質問。ok＝当たりの答え */
+const XMAS_Q = {
+  don:{ q:'ドンナルンマは、<br>ポカ蔵？', note:'はい か いいえ で答えてください', a:['はい','いいえ'], ok:'はい', win:'ana', ng:'xdon' },
+  jak:{ q:'コナテか、<br>ジャケか。', note:'どっちか選んでください', a:['コナテ','ジャケ'], ok:'ジャケ', win:'book', ng:'xjak' } };
+const XMAS_NG = { xdon:['😜','君がポカ蔵','ドンナルンマをかばった罪は重い'], xjak:['😜','君もポカ蔵、な','そこはジャケやろ'] };
 const xmasPrize = r => r==='win' ? 'ana' : (XMAS_WIN[r] ? r : null);
-const xmasItem = r => XMAS_WIN[xmasPrize(r)] || XMAS_LOSE[r] || ['📦','ハズレ',''];
+const xmasItem = r => XMAS_WIN[xmasPrize(r)] || XMAS_NG[r] || XMAS_LOSE[r] || ['📦','ハズレ',''];
 let xmasBusy = false;
 const XC = ['#C8102E','#0B5D3B','#F2C14E','#5B2D8E'];
 const XBOX = [['#C8102E','#F2C14E'],['#0B8A57','#FFFFFF'],['#6A3AB2','#F2C14E'],['#1F6FD0','#FFFFFF'],['#E8A317','#C8102E']];
@@ -2098,13 +2108,13 @@ function xmasCard(){
   const d=xmasDraws(), me=meNow(), mine=me && d[me], left=xmasLeft();
   const boxes=XBOX.map((_,i)=>{ const p=PLAYERS.find(q=>d[q] && d[q].box===i), show=p && !(xmasBusy && p===me);
     return `<button class="gb${p?' got':''}${p&&p===me?' me':''}" ${p||mine||xmasBusy?'disabled':''} data-xbox="${i}" aria-label="${i+1}番の箱${p?'、'+esc(p)+'が選んだ':''}">${giftSvg(i,!!p)}
-      ${p?`<span>${avatar(p,20)}${esc(p)}</span><small>${show?xmasItem(d[p].r)[0]+' '+esc(xmasItem(d[p].r)[1]):'もろた'}</small>`:`<span>${i+1}番</span>`}</button>`; }).join('');
+      ${p?`<span>${avatar(p,20)}${esc(p)}</span><small>${!show?'開けとる途中':d[p].r==null?'✉️ 手紙を読み中':xmasItem(d[p].r)[0]+' '+esc(xmasItem(d[p].r)[1])}</small>`:`<span>${i+1}番</span>`}</button>`; }).join('');
   return `${HIDE_NEW?'<div class="hd-n">🔒 今はさんふぁんにしか見えてへん</div>':''}<div class="xg"><div class="xg-t">クリスマスギフトボックス<em>全員が開けるまで</em></div>
-    <div class="xg-s"><p class="gb-l">${mine||xmasBusy ? (left?`残り${left}個。まだ開けてへんのは ${PLAYERS.filter(p=>!d[p]).map(esc).join('、')}`:'全部開いた') : '好きな箱を1つ選んで。早い者勝ち'}</p>
-    <div class="gbs">${boxes}</div>${mine && !xmasBusy ? '<button class="xagain" data-xagain="1">🎬 開けるとこをもう1回見る</button>' : ''}
-    <p>さんふぁんサンタから、1人1個だけのプレゼント。<br>5個のうち何個かに、<b>当たり</b>が入っとる</p></div></div>`;
+    <div class="xg-s"><p class="gb-l">${mine||xmasBusy ? (left?`まだ開けてへんのは ${PLAYERS.filter(p=>!xmasDone(p)).map(esc).join('、')}`:'全部開いた') : '好きな箱を1つ選んで。早い者勝ち'}</p>
+    <div class="gbs">${boxes}</div>${mine && !xmasBusy ? `<button class="xagain" data-xagain="1">${mine.r==null?'✉️ 手紙に答える':'🎬 開けるとこをもう1回見る'}</button>` : ''}
+    <p>さんふぁんサンタから、1人1個だけのプレゼント。<br>リボンをほどいて開けてや。<b>手紙</b>が入っとったら、答えしだいで景品が当たる</p></div>${me===ADMIN?`<div class="xt-b"><b>試し見（さんふぁんにしか見えへん。何回でもOK、記録に残らん）</b><button data-xtry="don">ドンナルンマの手紙</button><button data-xtry="jak">ジャケの手紙</button><button data-xtry="">質問なし</button></div>`:''}</div>`;
 }
-/* 箱を開けるムービー。giftMovie({box, win, icon, title, text, onClose}) */
+/* 箱を開けるムービー。giftMovie({box, win, icon, title, text, onClose})。質問の手紙つきは q と onAnswer（答え→{win,icon,title,text}） */
 function giftMovie(o){
   const el=document.createElement('div'); el.className='gm';
   el.innerHTML='<canvas></canvas><button class="gm-s" data-s>スキップ</button><button class="gm-m" data-m>🔊</button><div class="gm-r"></div>';
@@ -2115,7 +2125,7 @@ function giftMovie(o){
   let ac=o.ac||null, mute=false;   /* 音はボタンを押した瞬間に作っとかんとiPhoneで鳴らへん */
   const tone=(f,t,d,type,v,to)=>{ if(!ac||mute) return; const a=ac.currentTime+t, n=ac.createOscillator(), q=ac.createGain(); n.type=type||'sine'; n.frequency.setValueAtTime(f,a); if(to) n.frequency.exponentialRampToValueAtTime(to,a+d); q.gain.setValueAtTime(v||.15,a); q.gain.exponentialRampToValueAtTime(.0008,a+d); n.connect(q); q.connect(ac.destination); n.start(a); n.stop(a+d+.02); };
   const noise=(t,d,v,f)=>{ if(!ac||mute) return; const n=Math.floor(ac.sampleRate*d), b=ac.createBuffer(1,n,ac.sampleRate), c=b.getChannelData(0); for(let i=0;i<n;i++) c[i]=(Math.random()*2-1)*(1-i/n); const s=ac.createBufferSource(), q=ac.createGain(), l=ac.createBiquadFilter(); l.type='lowpass'; l.frequency.value=f||900; q.gain.value=v||.3; s.buffer=b; s.connect(l); l.connect(q); q.connect(ac.destination); s.start(ac.currentTime+t); };
-  const SE={ up(){ tone(260,0,.8,'sine',.12,900); }, bell(){ for(let i=0;i<9;i++) tone(2100+(i%2)*420,i*.17,.14,'triangle',.05); }, land(){ tone(110,0,.45,'sine',.5,38); noise(0,.35,.5,500); }, crank(n){ noise(0,.07,.5,2600); noise(.13,.07,.5,1900); tone(190+n*45,0,.12,'square',.05); },
+  const SE={ rib(n){ noise(0,.34,.32,3400); tone(500+n*160,0,.3,'sine',.06,900+n*260); }, page(){ noise(0,.16,.3,4200); noise(.14,.2,.22,3000); }, up(){ tone(260,0,.8,'sine',.12,900); }, bell(){ for(let i=0;i<9;i++) tone(2100+(i%2)*420,i*.17,.14,'triangle',.05); }, land(){ tone(110,0,.45,'sine',.5,38); noise(0,.35,.5,500); }, crank(n){ noise(0,.07,.5,2600); noise(.13,.07,.5,1900); tone(190+n*45,0,.12,'square',.05); },
     beat(){ tone(72,0,.16,'sine',.5,48); tone(66,.2,.18,'sine',.4,42); }, roll(){ for(let i=0;i<20;i++) noise(i*.045,.05,.05+i*.009,1500); }, open(){ noise(0,.5,.5,5000); tone(300,0,.35,'sawtooth',.07,1800); },
     win(){ [523,659,784,1047,784,1047,1319].forEach((f,i)=>{ tone(f,.05+i*.12,i>5?1:.22,'square',.06); tone(f/2,.05+i*.12,.25,'triangle',.12); }); }, lose(){ [330,311,294,262].forEach((f,i)=>tone(f,.1+i*.3,i>2?.9:.28,'sawtooth',.07,i>2?200:f*.96)); } };
   /* ── 道具 ── */
@@ -2126,10 +2136,15 @@ function giftMovie(o){
   const rays=(x,y,n,rot,c1,a)=>{ g.save(); g.translate(x,y); g.rotate(rot); g.globalAlpha=a; g.fillStyle=c1; const R=H*1.3; for(let i=0;i<n;i++){ const t=i/n*Math.PI*2; g.beginPath(); g.moveTo(0,0); g.lineTo(Math.cos(t)*R,Math.sin(t)*R); g.lineTo(Math.cos(t+Math.PI/n)*R,Math.sin(t+Math.PI/n)*R); g.fill(); } g.restore(); };
   const [BC,BR]=XBOX[o.box||0];
   /* 箱。足元の真ん中が原点。part: 'b'＝本体だけ 'l'＝ふただけ */
-  const gift=(x,y,s,sq,rot,part,col)=>{ const c=col||BC; g.save(); g.translate(x,y); g.rotate(rot||0); g.scale(s*(1+sq*.13),s*(1-sq*.13)); g.lineJoin='round'; g.strokeStyle='#2A0030'; g.lineWidth=5;
-    if(part!=='l'){ g.fillStyle=c; g.beginPath(); rr(-70,-106,140,106,7); g.fill(); g.fillStyle='rgba(0,0,0,.13)'; g.fillRect(40,-104,28,102); g.fillStyle=BR; g.fillRect(-15,-104,30,102); g.beginPath(); rr(-70,-106,140,106,7); g.stroke(); if(part==='b'){ g.fillStyle='#2A0030'; g.beginPath(); g.ellipse(0,-104,64,9,0,0,7); g.fill(); } }
-    if(part!=='b'){ g.fillStyle=c; g.beginPath(); rr(-82,-138,164,36,6); g.fill(); g.fillStyle=BR; g.fillRect(-15,-136,30,32); g.beginPath(); rr(-82,-138,164,36,6); g.stroke();
-      g.fillStyle=BR; [-1,1].forEach(m=>{ g.beginPath(); g.moveTo(0,-140); g.bezierCurveTo(m*22,-192,m*70,-186,m*58,-160); g.bezierCurveTo(m*50,-142,m*22,-140,0,-140); g.fill(); g.stroke(); }); circ(0,-143,11,BR); g.stroke(); }
+  const gift=(x,y,s,sq,rot,part)=>{ const c=BC, u1=cl(rib), u2=cl(rib-1), u3=cl(rib-2); g.save(); g.translate(x,y); g.rotate(rot||0); g.scale(s*(1+sq*.13),s*(1-sq*.13)); g.lineJoin='round'; g.strokeStyle='#2A0030'; g.lineWidth=5;
+    if(part!=='l'){ g.fillStyle=c; g.beginPath(); rr(-70,-106,140,106,7); g.fill(); g.fillStyle='rgba(0,0,0,.13)'; g.fillRect(40,-104,28,102); if(u3<1){ g.fillStyle=BR; g.fillRect(-15,-104+102*u3,30,102*(1-u3)); } g.beginPath(); rr(-70,-106,140,106,7); g.stroke(); if(part==='b'){ g.fillStyle='#2A0030'; g.beginPath(); g.ellipse(0,-104,64,9,0,0,7); g.fill(); } }
+    if(part!=='b'){ g.fillStyle=c; g.beginPath(); rr(-82,-138,164,36,6); g.fill(); if(u3<1){ g.fillStyle=BR; g.fillRect(-15,-136+32*u3,30,32*(1-u3)); } g.beginPath(); rr(-82,-138,164,36,6); g.stroke();
+      /* リボン：1回目で右、2回目で左がほどけて、3回目で帯が落ちる */
+      [[1,u1],[-1,u2]].forEach(([m,u])=>{ if(u>=1&&u3>=1) return; g.save(); g.globalAlpha*=1-u3; g.fillStyle=BR; g.lineWidth=5;
+        if(u<1){ g.translate(0,-140); g.rotate(m*u*1.15); g.scale(1-u*.35,1-u*.7); g.beginPath(); g.moveTo(0,0); g.bezierCurveTo(m*22,-52,m*70,-46,m*58,-20); g.bezierCurveTo(m*50,-2,m*22,0,0,0); g.fill(); g.stroke(); }
+        else { const w=Math.sin(T*3+m)*3; g.beginPath(); g.moveTo(m*4,-143); g.bezierCurveTo(m*40,-150,m*88,-140,m*92+w,-92+u3*60); g.lineTo(m*78+w,-88+u3*60); g.bezierCurveTo(m*74,-126,m*38,-134,m*4,-132); g.closePath(); g.fill(); g.stroke(); }
+        g.restore(); });
+      if(u3<1){ g.save(); g.globalAlpha*=1-u3; circ(0,-143,11,BR); g.stroke(); g.restore(); } }
     g.restore(); };
   const sleigh=(x,y,s)=>{ g.save(); g.translate(x,y); g.scale(s,s); g.rotate(-.1); g.fillStyle='#E0243F'; g.strokeStyle='#F2C14E'; g.lineWidth=3; g.lineCap='round';
     g.beginPath(); g.moveTo(-62,0); g.quadraticCurveTo(-66,-24,-54,-30); g.lineTo(-48,-10); g.lineTo(-18,-10); g.quadraticCurveTo(-10,-10,-8,-22); g.quadraticCurveTo(2,-6,-10,4); g.lineTo(-54,6); g.fill(); g.beginPath(); g.moveTo(-64,14); g.lineTo(-6,14); g.quadraticCurveTo(4,13,4,5); g.stroke();
@@ -2137,48 +2152,70 @@ function giftMovie(o){
     g.fillStyle=g.strokeStyle='#C08A55'; [28,74].forEach((d,i)=>{ const p=Math.sin(T*9+i*2)*6; g.fillStyle='#C08A55'; g.beginPath(); g.ellipse(d,-12,14,6.5,-.1,0,7); g.fill(); g.lineWidth=2.6; g.beginPath(); [[-9,-p],[-6,p],[8,p],[11,-p]].forEach(([a,b])=>{ g.moveTo(d+a,-9); g.lineTo(d+a+b,6); }); g.moveTo(d+11,-14); g.lineTo(d+17,-25); g.moveTo(d+17,-28); g.lineTo(d+10,-39); g.moveTo(d+17,-28); g.lineTo(d+21,-39); g.stroke(); g.beginPath(); g.ellipse(d+20,-26,7,4,.3,0,7); g.fill(); if(i) circ(d+27,-24,2.6,'#FF3347'); }); g.restore(); };
   const S=Array.from({length:70},()=>({x:Math.random()*600,y:Math.random()*1000,r:.8+Math.random()*2.4})), P=[];
   const puff=(n,x,y,v,cs,gr)=>{ for(let i=0;i<n;i++){ const a=Math.random()*6.283,s=v*(.3+Math.random()); P.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-(gr?v*.4:0),r:2+Math.random()*5,c:cs[i%cs.length],l:1,g:gr||0,a:Math.random()*6}); } };
-  /* ── 進行 ── 0:そり→箱が落ちる 1:振る（3回） 2:寄る 3:ドキドキ 4:開ける */
-  let st=0, T=0, t=0, turn=0, wob=0, shake=0, flash=0, pops=[], beat=0, landed=false, over=false, last=0, raf=0, idle=0;
+  /* ── 進行 ── 0:そり→箱が落ちる 1:リボンをほどく（3回） 2:寄る 3:ドキドキ 4:開ける（手紙があれば読んで答える） 5:答えの結果 */
+  let st=0, T=0, t=0, turn=0, rib=0, wob=0, asked=false, shake=0, flash=0, pops=[], beat=0, landed=false, over=false, last=0, raf=0, idle=0;
   const next=n=>{ st=n; t=0; idle=0; };
-  const tap=()=>{ if(over) return; if(ac&&ac.state==='suspended') ac.resume(); if(st===1&&turn<3&&idle>.22){ turn++; wob=1; shake=5+turn*3; puff(6+turn*4,W/2,H*.7,5,['#FFE27A','#fff'],0); SE.crank(turn); pops.push({s:['','ガサッ','ゴソゴソ','ガタガタッ！'][turn],t:0,x:W/2+(turn===3?0:turn%2?-72:72),y:H*.24,z:34+turn*9,r:turn%2?-.16:.14}); idle=0; if(turn===3) t=0; } else if(st===3&&t>1.9) open(); };
-  const open=()=>{ next(4); flash=1; shake=16; SE.open(); puff(46,W/2,H*.44,9,o.win?['#FFE27A','#fff','#FF9D2E']:['#fff','#cfc6d6'],0); (o.win?SE.win:SE.lose)(); };
+  const tap=()=>{ if(over) return; if(ac&&ac.state==='suspended') ac.resume(); if(st===1&&turn<3&&idle>.3){ turn++; wob=.5; shake=2+turn; puff(6+turn*4,W/2,H*.7,5,['#FFE27A','#fff'],0); SE.rib(turn); pops.push({s:['','シュルッ','シュルル','ハラリ'][turn],t:0,x:W/2+(turn===3?0:turn%2?-72:72),y:H*.24,z:34+turn*9,r:turn%2?-.16:.14}); idle=0; if(turn===3) t=0; } else if(st===3&&t>1.9) open(); };
+  const boom=()=>{ flash=1; shake=16; puff(46,W/2,H*.44,9,o.win?['#FFE27A','#fff','#FF9D2E']:['#fff','#cfc6d6'],0); (o.win?SE.win:SE.lose)(); };
+  const open=()=>{ next(4); SE.open(); if(o.q){ flash=1; shake=12; puff(40,W/2,H*.44,8,['#FFE27A','#fff'],0); } else boom(); };
+  /* 手紙。答えたら onAnswer が結果を返す */
+  const letter=()=>{ if(asked) return; asked=true; SE.page(); el.querySelector('[data-s]').hidden=true; const r=el.querySelector('.gm-r');
+    r.innerHTML=`<div class="gm-l"><small>${o.done!=null?'この手紙に答えた':'さんふぁんサンタからの手紙'}</small><h2>${o.q.q}</h2><p>${o.q.note}</p><div>${o.q.a.map(x=>`<button data-a="${x}" ${o.done!=null&&o.done!==x?'disabled':''}>${x}</button>`).join('')}</div><em>${o.done!=null?'答えは変えられへん':'答えは1回だけ'}</em></div>`;
+    r.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{ if(ac&&ac.state==='suspended') ac.resume(); const all=[...r.querySelectorAll('button')], was=all.map(x=>x.disabled); all.forEach(x=>x.disabled=true); b.classList.add('on');
+      const v=await o.onAnswer(b.dataset.a); if(!v){ all.forEach((x,i)=>x.disabled=was[i]); b.classList.remove('on'); toast('通信がうまくいかんかった。もう一回押して'); return; }
+      Object.assign(o,v); r.innerHTML=''; SE.beat(); setTimeout(()=>{ next(5); boom(); },700); }); };
   const result=()=>{ if(over) return; over=true; el.querySelector('[data-s]').remove(); const r=el.querySelector('.gm-r'); r.innerHTML=`<div class="gm-c ${o.win?'win':''}"><div class="e">${o.icon}</div><h2>${o.win?'大当たり':'ハズレ'}</h2><h3>${o.title}</h3><p>${o.text}</p><button>閉じる</button></div>`; r.querySelector('button').onclick=close; };
   const close=()=>{ cancelAnimationFrame(raf); window.removeEventListener('resize',fit); el.remove(); if(ac) ac.close(); o.onClose&&o.onClose(); };
-  cv.addEventListener('pointerdown',tap); cv.addEventListener('click',()=>{ if(ac&&ac.state==='suspended') ac.resume(); }); el.querySelector('[data-s]').onclick=()=>{ if(st<4){ next(4); flash=1; (o.win?SE.win:SE.lose)(); } t=2; result(); };
+  cv.addEventListener('pointerdown',tap); cv.addEventListener('click',()=>{ if(ac&&ac.state==='suspended') ac.resume(); }); el.querySelector('[data-s]').onclick=()=>{ turn=rib=3; if(o.q){ if(st<4) next(4); t=2; letter(); return; } if(st<4){ next(4); flash=1; (o.win?SE.win:SE.lose)(); } t=2; result(); };
   el.querySelector('[data-m]').onclick=e=>{ mute=!mute; e.target.textContent=mute?'🔇':'🔊'; };
-  function step(dt){ T+=dt; t+=dt; idle+=dt; shake*=.88; flash=Math.max(0,flash-dt*1.7); wob*=.94;
+  function step(dt){ T+=dt; t+=dt; idle+=dt; shake*=.88; flash=Math.max(0,flash-dt*1.7); wob*=.94; rib+=(turn-rib)*Math.min(1,dt*7);
     P.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; p.vy+=p.g; p.vx*=.985; p.l-=dt*(p.g?.3:.95); p.a+=.1; }); for(let i=P.length;i--;) if(P[i].l<=0||P[i].y>H+30) P.splice(i,1); pops.forEach(p=>p.t+=dt); pops=pops.filter(p=>p.t<.85);
     if(st===0){ if(!landed&&t>=2.35){ landed=true; shake=22; SE.land(); puff(34,W/2,H*.84,6,['#fff','#e8dff0'],0); } if(t>3) next(1); }
-    if(st===1){ if(turn<3&&idle>4.5) tap(); if(turn===3&&t>.75){ next(2); SE.up(); } }
+    if(st===1){ if(turn<3&&idle>4.5) tap(); if(turn===3&&t>.95){ next(2); SE.up(); } }
     if(st===2&&t>.9) { next(3); beat=0; }
     if(st===3){ const bt=[.25,.95,1.6][beat]; if(bt!=null&&t>bt){ beat++; shake=6+beat*3; SE.beat(); if(beat===3) SE.roll(); } if(t>6.5) open(); }
-    if(st===4){ if(o.win&&t<4&&Math.random()<.55) P.push({x:Math.random()*W,y:-10,vx:(Math.random()-.5)*2,vy:2+Math.random()*2,r:3+Math.random()*4,c:C[Math.floor(Math.random()*5)],l:2,g:.02,a:0,cf:1}); if(t>1.7) result(); } }
-  function draw(){ g.setTransform(D*K,0,0,D*K,0,0); const cx=W/2, gy=H*.86; const bg=g.createLinearGradient(0,0,0,H); const lose=st===4&&!o.win; (lose?['#1b1822','#3a3442']:st===4?['#7a1230','#E0A020']:['#120424','#5b1746']).forEach((c,i)=>bg.addColorStop(i,c)); g.fillStyle=bg; g.fillRect(0,0,W,H);
+    if(st===4&&o.q){ if(t>1.15) letter(); }
+    else if(st>=4){ if(o.win&&t<4&&Math.random()<.55) P.push({x:Math.random()*W,y:-10,vx:(Math.random()-.5)*2,vy:2+Math.random()*2,r:3+Math.random()*4,c:C[Math.floor(Math.random()*5)],l:2,g:.02,a:0,cf:1}); if(t>1.7) result(); } }
+  function draw(){ g.setTransform(D*K,0,0,D*K,0,0); const cx=W/2, gy=H*.86; const bg=g.createLinearGradient(0,0,0,H); const fin=st===5||(st===4&&!o.q), lose=fin&&!o.win; (lose?['#1b1822','#3a3442']:fin?['#7a1230','#E0A020']:['#120424','#5b1746']).forEach((c,i)=>bg.addColorStop(i,c)); g.fillStyle=bg; g.fillRect(0,0,W,H);
     g.save(); g.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake); const zoom=st===2?ease(t/.8):st>2?1:0;
     if(st<3){ g.globalAlpha=1-zoom; circ(cx+70,H*.2,58,'#FFF3C4'); circ(cx+52,H*.185,9,'#F3E2A2'); circ(cx+92,H*.225,13,'#F3E2A2'); g.globalAlpha=1; }
     S.forEach(s=>{ circ((s.x+Math.sin(T+s.r*5)*9)%(W+10),(s.y+T*22*s.r)%(H+10),s.r,'rgba(255,255,255,.75)'); });
     if(st<3){ g.save(); const z=1+zoom*1.5; g.translate(cx,gy-50); g.scale(z,z); g.translate(-cx,-gy+50); g.globalAlpha=1-zoom; g.fillStyle='#fff'; g.beginPath(); g.moveTo(-60,H+60); g.lineTo(-60,gy+4); g.quadraticCurveTo(cx*.5,gy-24,cx,gy-3); g.quadraticCurveTo(cx*1.5,gy+16,W+60,gy-10); g.lineTo(W+60,H+60); g.fill();
       if(st===0){ sleigh(-90+t/2.1*(W+200),H*.27-Math.sin(t*1.6)*36,.95); const f=cl((t-1.55)/.8), y=f<=0?-60:-60+(gy+60)*f*f, sq=landed?Math.exp(-(t-2.35)*6)*Math.cos((t-2.35)*24):-.5; if(f>0) gift(cx,landed?gy:y,1,sq,0); } else if(st===1) gift(cx,gy-Math.abs(Math.sin(T*16))*wob*16,1,wob*.35*Math.sin(T*30),Math.sin(T*34)*wob*.16);
       g.restore(); }
-    if(st===1&&turn<3){ const b=Math.sin(T*6)*5; word(turn?`あと${3-turn}回`:'タップして振る',cx,H*.93,24,'#FFE27A'); g.strokeStyle='rgba(255,226,122,.75)'; g.lineWidth=4; g.beginPath(); g.arc(cx,gy-76,122+b,0,7); g.stroke(); }
+    if(st===1&&turn<3){ const b=Math.sin(T*6)*5; word(turn?`あと${3-turn}回`:'リボンをタップしてほどく',cx,H*.93,24,'#FFE27A'); g.strokeStyle='rgba(255,226,122,.75)'; g.lineWidth=4; g.beginPath(); g.arc(cx,gy-76,122+b,0,7); g.stroke(); }
     const BY=H*.44+98;
     if(st===2){ const k=ease(t/.8); gift(cx,gy+(BY-gy)*k,1+k*.25,0,0); }
     if(st===3){ const a=beat, A=['#9FD8FF','#9FD8FF','#C79BFF','#FFD85A'][a], b=Math.exp(-(t-([0,.25,.95,1.6][a]||0))*5)*(a?1:0); rays(cx,H*.44,12,T*.5,A,.1+a*.07); const gl=g.createRadialGradient(cx,H*.44,30,cx,H*.44,170+a*30); gl.addColorStop(0,A); gl.addColorStop(1,'rgba(0,0,0,0)'); g.globalAlpha=.75; g.fillStyle=gl; g.fillRect(0,0,W,H); g.globalAlpha=1; gift(cx,BY,1.25*(1+b*.1),b*.3,Math.sin(t*38)*b*.12+(t>1.9?Math.sin(T*30)*.025:0));
       if(a===3){ g.save(); g.translate(cx,BY-129); g.globalAlpha=.6+Math.sin(T*20)*.4; g.shadowColor='#fff'; g.shadowBlur=24; g.fillStyle='#fff'; g.fillRect(-100,-3,200,7); g.restore(); } if(t>1.9) word('タップして開ける',cx,H*.74+Math.sin(T*6)*4,28,'#fff'); else word(['','……','これは','まさか'][a],cx,H*.74,30,'#fff'); }
-    if(st===4){ if(o.win){ rays(cx,H*.44,16,T*.4,'#FFF3B0',.4); } gift(cx,BY+t*t*900,1.25,0,0,'b'); g.save(); g.translate(cx+t*190,BY-150-t*760+t*t*620); g.rotate(t*6); gift(0,150,1.25,0,0,'l'); g.restore();
-      const z=o.win?back(t/.5)*120:70; if(!over){ g.save(); const fy=o.win?H*.44:Math.min(H*.5,H*.2+t*t*900); g.translate(cx,fy); if(!o.win&&t>.6) g.rotate(Math.sin((t-.6)*14)*.25*Math.exp(-(t-.6)*4)); g.font=`${Math.max(1,z)}px sans-serif`; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#fff'; g.fillText(o.icon,0,0); g.restore(); if(t>.7) word(o.win?'大当たり！':'……スカッ',cx,H*.68,o.win?back((t-.7)/.3)*50:30,o.win?'#FFE27A':'#cfc6d6',o.win?-.06:0); } }
+    if(st===4){ if(o.q) rays(cx,H*.44,12,T*.3,'#FFE9A8',.16); else if(o.win) rays(cx,H*.44,16,T*.4,'#FFF3B0',.4); gift(cx,BY+t*t*900,1.25,0,0,'b'); g.save(); g.translate(cx+t*190,BY-150-t*760+t*t*620); g.rotate(t*6); gift(0,150,1.25,0,0,'l'); g.restore();
+      if(o.q&&!asked){ const k=back(t/.8); g.save(); g.translate(cx,BY-70-150*k); g.rotate(Math.sin(t*5)*.06); g.scale(.4+k*.9,.4+k*.9); g.fillStyle='#FFFDF6'; g.strokeStyle='#2A0030'; g.lineWidth=4; g.beginPath(); rr(-52,-36,104,72,6); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-50,-33); g.lineTo(0,8); g.lineTo(50,-33); g.stroke(); circ(0,8,10,'#C8102E'); g.restore(); } }
+    if(st===5&&o.win) rays(cx,H*.44,16,T*.4,'#FFF3B0',.4);
+    if(st===5||(st===4&&!o.q)){      const z=o.win?back(t/.5)*120:70; if(!over){ g.save(); const fy=o.win?H*.44:Math.min(H*.5,H*.2+t*t*900); g.translate(cx,fy); if(!o.win&&t>.6) g.rotate(Math.sin((t-.6)*14)*.25*Math.exp(-(t-.6)*4)); g.font=`${Math.max(1,z)}px sans-serif`; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#fff'; g.fillText(o.icon,0,0); g.restore(); if(t>.7) word(o.win?'大当たり！':'……スカッ',cx,H*.68,o.win?back((t-.7)/.3)*50:30,o.win?'#FFE27A':'#cfc6d6',o.win?-.06:0); } }
     P.forEach(p=>{ g.save(); g.globalAlpha=cl(p.l); g.translate(p.x,p.y); g.rotate(p.a); g.fillStyle=p.c; if(p.cf) g.fillRect(-p.r,-p.r*.6,p.r*2,p.r*1.2); else circ(0,0,p.r,p.c); g.restore(); });
     pops.forEach(p=>{ g.save(); g.globalAlpha=cl((.85-p.t)*4); word(p.s,p.x,p.y-p.t*18,p.z*back(p.t/.18),'#FFE27A',p.r); g.restore(); }); g.restore(); if(flash>0){ g.globalAlpha=cl(flash); g.fillStyle='#fff'; g.fillRect(0,0,W,H); g.globalAlpha=1; } }
   SE.bell(); let acc=0; const loop=n=>{ raf=requestAnimationFrame(loop); const d=Math.min(.1,(n-(last||n))/1000); last=n; acc+=d; while(acc>=1/60){ step(1/60); acc-=1/60; } draw(); }; raf=requestAnimationFrame(loop);
   return { state:()=>[st,+t.toFixed(2),turn] };
 }
 function xmasAudio(){ try{ const a=new (window.AudioContext||window.webkitAudioContext)(); if(a.resume) a.resume(); return a; }catch(e){ return null; } }
-function xmasPlay(d, ac){
-  const x=xmasItem(d.r);
-  giftMovie({ ac, box:d.box, win:!!xmasPrize(d.r), icon:x[0], title:x[1], text:x[2], onClose:()=>{ xmasBusy=false; render(); } });
+function xmasPlay(me, d, ac){
+  const res = r => { const x=xmasItem(r); return { win:!!xmasPrize(r), icon:x[0], title:x[1], text:x[2] }; };
+  giftMovie({ ac, box:d.box, ...(d.q ? { q:XMAS_Q[d.q], done:d.r!=null?d.a:null, onAnswer:async a=>{ const r=d.r!=null ? d.r : await xmasAnswer(me, a); return r==null ? null : res(r); } } : res(d.r)),
+    onClose:()=>{ xmasBusy=false; render(); } });
+}
+/* 管理人の試し見。DBには何も書かへん */
+function xmasTry(k){
+  if(xmasBusy) return; xmasBusy=true; const res=r=>{ const x=xmasItem(r); return { win:!!xmasPrize(r), icon:x[0], title:x[1], text:x[2] }; }, Q=XMAS_Q[k];
+  giftMovie({ ac:xmasAudio(), box:Math.floor(Math.random()*5), ...(Q ? { q:Q, onAnswer:async a=>res(a===Q.ok?Q.win:Q.ng) } : res(2)), onClose:()=>{ xmasBusy=false; render(); } });
+}
+/* 答えは1回だけ。先に書いたほうが勝ち */
+async function xmasAnswer(me, a){
+  try{ const rs=await db.ref(`${ROOT}/xmas/box/${me}`).transaction(c=>{ if(!c) return c; if(c.r!=null || !XMAS_Q[c.q]) return; const Q=XMAS_Q[c.q]; return { ...c, a, r:a===Q.ok?Q.win:Q.ng }; }, undefined, false);
+    const v=rs.snapshot.val(); return v && v.r!=null ? v.r : null;
+  }catch(e){ return null; }
 }
 /* もう開けた人がムービーだけ見直す */
-function xmasReplay(){ const me=meNow(), d=me && xmasDraws()[me]; if(!d || xmasBusy) return; xmasBusy=true; xmasPlay(d, xmasAudio()); }
+function xmasReplay(){ const me=meNow(), d=me && xmasDraws()[me]; if(!d || xmasBusy) return; xmasBusy=true; xmasPlay(me, d, xmasAudio()); }
 async function xmasPick(box){
   if(xmasBusy) return;
   const ac = xmasAudio(), stop = m => { if(ac) ac.close(); if(m) toast(m); render(); };
@@ -2195,16 +2232,17 @@ async function xmasPick(box){
       cur = cur || {};
       const got = Object.values(cur);
       if(cur[me] || got.some(x=>x.box===box)) return;
+      /* 残りの箱の中に、まだ当てられてへん手紙が何通あるか。ほかの人が読んどる最中の手紙は数えへん */
       const left = PLAYERS.length - got.length, has = r => got.some(x=>x.r===r);
-      const pool = ['ana','book',5].filter(r=>!has(r)), rest = [0,1,2,3,4].filter(r=>!has(r));
-      while(pool.length < left) pool.push(rest.splice(Math.floor(Math.random()*rest.length),1)[0]);
-      cur[me] = { at:Date.now(), box, r: pool[Math.floor(Math.random()*pool.length)] };
+      const qs = Object.keys(XMAS_Q).filter(k=>!has(XMAS_Q[k].win) && !got.some(x=>x.q===k && x.r==null));
+      const n = Math.floor(Math.random()*left), rest = [0,1,2,3,4].filter(r=>!has(r));
+      cur[me] = { at:Date.now(), box, ...(n<qs.length ? { q:qs[Math.floor(Math.random()*qs.length)] } : { r:rest[Math.floor(Math.random()*rest.length)] }) };
       return cur;
     }, undefined, false);
   }catch(e){ xmasBusy=false; return stop('通信がうまくいかんかった。もう一回押して'); }
   const all = rs.snapshot.val()||{};
   if(!rs.committed || !all[me]){ xmasBusy=false; return stop(all[me] ? 'もう開けたで。1人1個だけ' : 'その箱、一足先に取られた。別のにして'); }
-  xmasPlay(all[me], ac);
+  xmasPlay(me, all[me], ac);
 }
 /* 賭け方の診断。rows = [{p,gw,ko,h,a,mode,back,opp,margin,draw,home,fav,minor,win,void,delta,lateH,chg,nom,with:[同じ票の人],label}] */
 const anaPct=(a,f)=>a.length?a.filter(f).length/a.length:0, anaAvg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
@@ -3432,7 +3470,7 @@ function viewMoney(){
       return row(x.who, `${stamp(x.at)} · ${esc(x.why)}（他の${n}人に${PEN_STAKE.toLocaleString()}ずつ）`, `−${(n*PEN_STAKE).toLocaleString()}`, 'dn'); }).join('') + `</div>`;
     if(showNew()) html += `<div class="lt-h">売店の買いもん</div>` + (sl.length ? `<div class="pen">` + sl.map(x=>
       row(x.by, `${stamp(x.at)} · ${esc(shopWhat(x))}${x.free?'（タダ券）':x.amt?`（払う相手：${esc(ADMIN)}）`:'（無料）'}`, x.amt?`−${x.amt.toLocaleString()}`:'0', 'dn')).join('') + `</div>` : `<div class="empty">まだ誰も買うてへん</div>`);
-    const gs=PLAYERS.filter(p=>gd[p] && !(xmasBusy && p===meNow())).sort((a,b)=>gd[a].at-gd[b].at);
+    const gs=PLAYERS.filter(p=>gd[p] && gd[p].r!=null && !(xmasBusy && p===meNow())).sort((a,b)=>gd[a].at-gd[b].at);
     if(gs.length) html += `<div class="lt-h">クリスマスギフトボックス2026の結果</div><div class="pen">` + gs.map(p=>{ const w=xmasPrize(gd[p].r), it=xmasItem(gd[p].r);
       const used = w==='ana' && p!==ADMIN ? (Object.values(karteOf(p)).some(x=>x.free) ? '（使用済み）' : '（まだ使ってへん）') : '';
       return row(p, `${gd[p].at?stamp(gd[p].at)+' · ':''}${it[0]} ${esc(it[1])}${used}`, w?'当たり':'ハズレ', w?'':'lose'); }).join('') + `</div>`;
@@ -4048,6 +4086,7 @@ function bind(){
     clubOpen = clubOpen===c ? null : c; render(); if(clubOpen) shopScroll('clubOut'); });
   document.querySelectorAll('[data-kset]').forEach(b=>b.onclick=karteSet);
   document.querySelectorAll('[data-kbuy]').forEach(b=>b.onclick=()=>karteBuy(b.dataset.kbuy));
+  document.querySelectorAll('[data-xtry]').forEach(b=>b.onclick=()=>xmasTry(b.dataset.xtry));
   document.querySelectorAll('[data-xagain]').forEach(b=>b.onclick=xmasReplay);
   document.querySelectorAll('[data-xbox]').forEach(b=>b.onclick=()=>xmasPick(Number(b.dataset.xbox)));
   const nbLock = !!document.querySelector('[data-nbunlock]');
