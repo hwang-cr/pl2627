@@ -771,11 +771,6 @@ input,select{font-family:var(--body),'Noto Sans JP',sans-serif}
 .xres button{margin-top:18px;width:100%;padding:13px;border:none;border-radius:12px;background:var(--purple);color:#fff;font-weight:800;font-size:14px;cursor:pointer}
 .xcf{position:absolute;top:-20px;width:9px;height:14px;animation:xcf 2.6s linear infinite}
 @keyframes xcf{to{transform:translateY(110vh) rotate(720deg)}}
-/* 覗き見券（第17節だけ） */
-.pkv{margin:10px 11px 12px;border-radius:12px;background:#FFF4D0;border:1.5px solid #F2C14E;padding:11px 12px;font-size:12px;font-weight:600;line-height:1.6;color:#5a3d00}
-.pkv b{font-weight:800}
-.pkv .bs{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
-.pkv .bs button{border:none;border-radius:10px;padding:10px 13px;background:var(--purple);color:#fff;font-weight:800;font-size:12px;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.xh *,.xg *,.xov *,.xov{animation-duration:.01s!important;animation-iteration-count:1!important}}
 </style>
 </head>
@@ -2007,15 +2002,14 @@ function crownSVG(){
 window.crownSVG = crownSVG;
 /* ══════ クリスマス（2026/12/25 日本時間の1日だけ） ══════
    xmas/draw/{名前} = { at, r:'win' | 0..4 }  … 1人1回。当たりは全体で1人
-   xmas/peek/{key}  = { by, p, at }            … 当たった人の覗き見券。1試合につき1人だけ選べる
-   ガチャと飾りは日付で勝手に消える。覗き見券は第17節の賭けの締切まで使える */
-const XMAS_FROM = Date.UTC(2026,11,24,15), XMAS_TO = Date.UTC(2026,11,25,15), PEEK_GW = 17;
+   当たりの景品は、第17節の試合カードで名前の横に付く「サンタ公認」の称号だけ（賭けには影響なし）。
+   ガチャと飾りは日付で勝手に消える */
+const XMAS_FROM = Date.UTC(2026,11,24,15), XMAS_TO = Date.UTC(2026,11,25,15), XMAS_GW = 17;
 const isXmas = () => Date.now()>=XMAS_FROM && Date.now()<XMAS_TO;
 const XMAS_LOSE = [['🧦','片方だけの靴下','もう片方はサンタも知らん'],['📅','今年のカレンダー','残り6日、大事に使いや'],
   ['🍗','チキンの骨','身はさんふぁんが食べた'],['📦','空の箱','リボンだけは本気で結んだ'],['🔌','ツリーの電源コード','ツリー本体は付いてへん']];
 const xmasDraws = () => ((state&&state.xmas)||{}).draw || {};
-const peekOwner = () => { const d=xmasDraws(); return Object.keys(d).find(p=>d[p] && d[p].r==='win') || null; };
-const peekOf = key => (((state&&state.xmas)||{}).peek||{})[key] || null;
+const xmasWinner = () => { const d=xmasDraws(); return Object.keys(d).find(p=>d[p] && d[p].r==='win') || null; };
 let xmasBusy = false;
 const XC = ['#C8102E','#0B5D3B','#F2C14E','#5B2D8E'];
 const XMACHINE = (()=>{
@@ -2051,7 +2045,7 @@ function xmasCard(){
   const d=xmasDraws(), me=meNow(), done=!!(me && d[me]) || xmasBusy;
   return `<div class="xg"><div class="xg-t">クリスマスガチャ<em>今日の24時まで</em></div>
     <div class="xg-s">${XMACHINE}<button class="xpull" data-xdraw="1" ${done?'disabled':''}>${done?'もう引いたで':'ガチャを回す'}</button>
-    <p>さんふぁんサンタから、1人1回だけのプレゼント。<br>5人の中で当たりは1人。景品は<b>第${PEEK_GW}節の覗き見券</b><br>1試合につき1人だけ選んで、締切前にその人の票を見れる</p></div>
+    <p>さんふぁんサンタから、1人1回だけのプレゼント。<br>5人の中で当たりは1人。当たったら<b>サンタ公認</b>の称号が付く<br>第${XMAS_GW}節のあいだ、試合カードの名前の横に出るで</p></div>
     ${PLAYERS.map(p=>{ const x=(xmasBusy && p===me) ? null : d[p], l=x && XMAS_LOSE[x.r];
       return `<div class="xrow">${avatar(p,24)}<span>${esc(p)}</span><span class="${x&&x.r==='win'?'w':''}">${!x?'まだ引いてへん':x.r==='win'?'🎅 当たり':l?`${l[0]} ${l[1]}`:'ハズレ'}</span></div>`; }).join('')}</div>`;
 }
@@ -2082,44 +2076,11 @@ async function xmasDraw(){
   setTimeout(()=>{
     const w = got.r==='win', x = w ? null : XMAS_LOSE[got.r];
     ov.innerHTML = (w?Array.from({length:40},(_,k)=>`<i class="xcf" style="left:${k*41%100}%;background:${XC[k%4]};animation-delay:-${(k*17%26)/10}s"></i>`).join(''):'')
-      + `<div class="xres ${w?'win':''}"><div class="e">${w?'🎅':x[0]}</div><h2>${w?'大当たり':'ハズレ'}</h2><h3>${w?`第${PEEK_GW}節の覗き見券`:x[1]}</h3>
-        <p>${w?'試合カードに黄色い枠が出る。1試合につき1人だけ選んで、締切前にその人の票を見れるで':x[2]}</p><button>閉じる</button></div>`;
+      + `<div class="xres ${w?'win':''}"><div class="e">${w?'🎅':x[0]}</div><h2>${w?'大当たり':'ハズレ'}</h2><h3>${w?'サンタ公認の称号':x[1]}</h3>
+        <p>${w?'今年いちばんええ子やったんはあんたや。第17節のあいだ、名前の横に称号が付くで':x[2]}</p><button>閉じる</button></div>`;
     ov.querySelector('button').onclick=()=>{ ov.remove(); xmasBusy=false; render(); };
   },2450);
 }
-/* 覗いた票。票の中身が変わったら復号し直す（締切まで最新が見える） */
-const peekCache = {};
-function peekVal(key, p){
-  const blob = ((state.enc||{})[key]||{})[p]; if(!blob) return null;
-  const c = peekCache[key];
-  if(c && c.blob===blob && c.p===p) return c.v;
-  const n = peekCache[key] = { blob, p, v:undefined };
-  unseal(key, p, blob).then(v=>{ n.v = (v && validPick(key,v)) ? v : null; render(); });
-  return undefined;
-}
-function peekHtml(f, me){
-  if(f.gw!==PEEK_GW) return '';
-  const pk = peekOf(f.key), own = peekOwner();
-  if(isLocked(f)) return pk ? `<div class="pkv">🔍 <b>${esc(pk.by)}</b> が <b>${esc(pk.p)}</b> の票を覗いとった</div>` : '';
-  if(!own || own!==me || xmasBusy) return '';
-  if(pk){
-    const v = peekVal(f.key, pk.p);
-    return `<div class="pkv">🔍 <b>${esc(pk.p)}</b> の票：<b>${v===undefined?'確認中…':v===null?'今は票なし':esc(optLabel(f.key,f,v,true))}</b><br>締切までに本人が変えたら、ここも変わる</div>`;
-  }
-  const enc=(state.enc||{})[f.key]||{}, c=playersFor(f).filter(p=>p!==me && enc[p]);
-  return `<div class="pkv">🎟 <b>覗き見券</b>：この試合で1人だけ票を見れる。選び直しはでけへん
-    ${c.length?`<div class="bs">${c.map(p=>`<button data-peek="${f.key}" data-p="${esc(p)}">${esc(p)}</button>`).join('')}</div>`:'<br>まだ誰も投票してへん。票が入ったら選べる'}</div>`;
-}
-async function peekUse(key, p){
-  const f=byKey[key], me=await whoAmI();
-  if(!f || !me || me!==peekOwner()) return;
-  if(isLocked(f)){ toast('もう締切やで'); return; }
-  if(peekOf(key)){ toast('この試合はもう使うたで'); return; }
-  if(!await ask(`${jp(f.h)} vs ${jp(f.a)}\n\n${p} の票を覗く？\nこの試合ではもう選び直せへん。誰を覗いたかは締切後に全員に見える`)) return;
-  try{ await db.ref(`${ROOT}/xmas/peek/${key}`).transaction(c=>c ? undefined : { by:me, p, at:Date.now() }, undefined, false); }
-  catch(e){ toast('通信がうまくいかんかった。もう一回押して'); }
-}
-
 function renderHero(){
   const box=document.getElementById('heroBox');
   if(curTab==='club'){
@@ -2318,7 +2279,8 @@ function ticket(f, nomBy){
 
   /* メンバー行 */
   /* 第6節だけ、復帰した人の名前に「電撃復帰」を付ける */
-  const nmTag = p => (f.gw===RETURN_GW && RETURNED.includes(p)) ? `<span class="rtag back">電撃復帰</span>` : '';
+  const nmTag = p => (f.gw===RETURN_GW && RETURNED.includes(p)) ? `<span class="rtag back">電撃復帰</span>`
+    : (f.gw===XMAS_GW && !xmasBusy && xmasWinner()===p) ? `<span class="rtag" style="background:#C8102E;color:#fff">🎅 サンタ公認</span>` : '';
   const rows = who.map(p=>{
     if(locked){
       const v = picks[p];
@@ -2428,7 +2390,7 @@ function ticket(f, nomBy){
   return `<div class="tk">
     <div class="tk-top"><div class="who">指名：<b>${esc(nomBy||'?')}</b></div>
       <span class="rate">${STAKE.toLocaleString()}ペリカ</span>${nomCtl}<div class="sp"></div>${dl}</div>
-    ${fxLine(f)}${condLine}${nomNote(f, nomBy, me)}${r1LogHtml(f)}${picksHtml}${peekHtml(f, me)}${rows}${ovHtml}${extra}
+    ${fxLine(f)}${condLine}${nomNote(f, nomBy, me)}${r1LogHtml(f)}${picksHtml}${rows}${ovHtml}${extra}
     <div style="height:11px"></div></div>`;
 }
 /* 1回目（不成立）の記録。ずっと残す */
@@ -3577,7 +3539,6 @@ function viewRules(){
 /* ══════ 操作 ══════ */
 function bind(){
   document.querySelectorAll('[data-xdraw]').forEach(b=>b.onclick=xmasDraw);
-  document.querySelectorAll('[data-peek]').forEach(b=>b.onclick=()=>peekUse(b.dataset.peek, b.dataset.p));
   const nbLock = !!document.querySelector('[data-nbunlock]');
   if(!nbLock && (curTab==='record' || curTab==='money')) bindRecord();
   document.querySelectorAll('[data-nbopen]').forEach(b=>b.onclick=()=>nbReveal([b.dataset.nbopen]));
