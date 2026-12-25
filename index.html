@@ -783,6 +783,9 @@ input,select{font-family:var(--body),'Noto Sans JP',sans-serif}
 .cb-g{display:grid;grid-template-columns:26px 1fr auto;gap:9px;align-items:center;font-size:12.5px;font-weight:600;padding:5px 0}.cb-g b{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11px;color:#fff}.cb-g .W{background:#00875A}.cb-g .D{background:#85798A}.cb-g .L{background:#C8003F}.cb-g em{font-style:normal;font-weight:800}
 .cb-v{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-size:13px;font-weight:800;gap:8px}.cb-v span{display:flex;align-items:center;gap:6px}.cb-v span:last-child{justify-content:flex-end}.cb-v em{font-style:normal;font-size:11px;color:var(--grey)}
 .cb-p{display:flex;gap:2px;border-radius:10px;overflow:hidden;margin:10px 0}.cb-p u{text-decoration:none;background:var(--purple);color:#fff;text-align:center;font-weight:800;font-size:15px;padding:8px 0;min-width:58px}.cb-p small{display:block;font-size:9.5px;font-weight:600}.cb-p .d{background:#85798A}.cb-p .a{background:#C8003F}
+.ad{padding:18px 15px 8px}.ad>small{font-size:12px;font-weight:800;color:var(--pink)}.ad h2{font-family:'Dela Gothic One','Noto Sans JP',sans-serif;font-weight:400;font-size:25px;line-height:1.35;margin:3px 0 9px}.ad p{font-size:13px;line-height:1.75;font-weight:500}
+.ad ul{list-style:none;margin:12px 0 0;padding:0}.ad li{position:relative;padding:8px 0 8px 27px;font-size:12.5px;line-height:1.6;font-weight:500;color:var(--grey)}.ad li b{display:block;font-size:14px;font-weight:800;color:var(--purple)}.ad li::before{content:'';position:absolute;left:4px;top:13px;width:13px;height:7px;border:solid #00875A;border-width:0 0 3px 3px;transform:rotate(-45deg)}
+.ad-p{margin-top:10px;background:#FFF4D0;border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.7;font-weight:600;color:#5a3d00}.ad-p em{display:block;font-style:normal;font-size:11px;font-weight:800;color:#C8102E}.ad p.ad-n{font-size:11.5px;color:var(--grey);margin-top:10px}
 .sp-s{position:relative;margin:6px 12px 12px;padding:14px 84px 13px 15px;border-radius:14px;background:#C8102E;color:#fff;font-size:12px;font-weight:700}
 .sp-s em{display:block;font-style:normal;font-family:'Dela Gothic One','Noto Sans JP',sans-serif;font-weight:400;font-size:19px;color:#FFE27A;line-height:1.3}.sp-s s{font-size:15px;margin-right:8px;opacity:.85}.sp-s b{font-size:27px;font-weight:800;margin-right:3px;line-height:1.25}.sp-s small{display:block;font-size:11px;font-weight:600}
 .sp-s strong{position:absolute;right:12px;top:50%;width:62px;height:62px;margin-top:-31px;border-radius:50%;background:#FFE27A;color:#C8102E;font-size:15px;font-weight:800;line-height:1.1;display:grid;place-items:center;text-align:center;transform:rotate(10deg)}.sp-s.off{background:var(--purple);padding-right:15px}
@@ -2354,17 +2357,37 @@ const clubMatches = () => FIXTURES.map(f=>{ const r=nbHide(f.key) ? null : (scor
 const clubNext = c => FIXTURES.filter(f=>(f.h===c||f.a===c) && f.ko>Date.now()).sort((a,b)=>a.ko-b.ko)[0] || null;
 const isClubItem = k => k.startsWith('c_');
 const itemName = k => isClubItem(k) ? jp(k.slice(2)) : k;
+/* 商品の説明。ちょい見せの数字は、そのとき入っとる本物の成績から出す（クラブ名は伏せる） */
+const adBox = (name,catch_,lead,items,peek,note) => `<div class="ad"><small>${name}</small><h2>${catch_}</h2><p>${lead}</p>
+  <ul>${items.map(([t,d])=>`<li><b>${t}</b>${d}</li>`).join('')}</ul>${peek?`<div class="ad-p"><em>ちょい見せ</em>${peek}</div>`:''}<p class="ad-n">${note}</p></div>`;
+function shopClubAd(){
+  const M=clubMatches(), pt=L=>L.length ? (L.filter(x=>x.d>0).length*3+L.filter(x=>!x.d).length)/L.length : 0;
+  const top=Object.keys(CLUBS).map(c=>{ const L=cbGames(M,c); return [pt(L.filter(x=>x.H)), pt(L.filter(x=>!x.H)), L.length]; }).filter(x=>x[2]>=8).sort((a,b)=>(b[0]-b[1])-(a[0]-a[1]))[0];
+  return adBox('クラブカルテ','勘で賭けるのは、<br>今年でおしまい',`今季の<b>${M.length}試合</b>を全部計算して、クラブの強みと弱みを1枚にまとめた。指名する前に見るか、見んで泣くか。`,[
+    ['ホームとアウェイの本性','家でだけ強いクラブ、外でこそ強いクラブが一発で分かる'],
+    ['点差の出方','2点差以上で勝った回数と負けた回数。ハンデで迷ったらここ'],
+    ['賭け方べつの使い道','3択、ハンデ、点差当て。狙い目と、手を出したらあかんとこ'],
+    ['次の試合の確率','勝ち、ドロー、負け、2点差以上。指名におすすめの形式つき']],
+    top && top[0]-top[1]>=.8 ? `あるクラブは、1試合の勝ち点が<b>ホーム${top[0].toFixed(1)}、アウェイ${top[1].toFixed(1)}</b>。どこかは買うてからのお楽しみ` : '',
+    '1回買うたらシーズンの終わりまで、スコアが入るたびに更新。追加料金なし。確率は目安で、外れても返金はなし');
+}
+const shopManAd = () => adBox('賭け方カルテ',`あいつの財布の<br>開け方、教えます`,`1人ぶん<b>${KARTE_COST}ペリカ</b>。本人も気づいてへんクセまで、票の記録から丸はだかにする。自分のを見て落ち込むのもあり。`,[
+    ['型の診断','一匹狼、引き分け職人、締切の番人など。5人とも必ず違う型になる'],
+    ['5つのクセ','上位狙い、ホーム寄り、少数派、大差狙い、締切ギリギリ。5人中の順位つき'],
+    ['金づると裏切り者','一番稼がせてくれたクラブと、一番むしられたクラブ'],
+    ['その人に勝つ方法','どの試合を、どの形式で指名したら勝てるか。いちばんの目玉']],'',
+    '使うのは結果が出た試合の票だけ。締切前の票は一切見てへん。友情が壊れても責任は取らん');
 function viewShop(){
   const me=meNow(), mine=me?karteOf(me):{}, g=karteGw(), tk=karteTicket(me);
   let h=`<div class="sec"><h2><span class="kick">SHOP</span>売店</h2><p>番外編やから、順位にも残高にも入らへん。<br>誰が何を買うたかは全員に見える</p></div>`;
   if(tk) h+=`<div class="sec" style="padding-top:0"><p>🔮 <b style="color:var(--pink)">分析タダ券</b>を持っとる。好きなのを1つ、タダで選べる</p></div>`;
-  h+=`<div class="divider"></div><div class="sec"><h2>クラブカルテ</h2><p>ホームとアウェイの強さ、点差の出方、賭け方べつの使い道、次の試合の確率。<br><b>1回買うたらシーズンの終わりまで、毎節勝手に更新される</b></p></div>`;
+  h+=`<div class="divider"></div>${shopClubAd()}`;
   if(SHOP_CLUB){
     h+=`<div class="sp-s${onSale()?'':' off'}">${onSale()?`<em>歳末大売り出し</em><div><s>${CLUB_COST.toLocaleString()}</s><b>${clubCost().toLocaleString()}</b>ペリカ</div><strong>50%<br>OFF</strong><small>12月31日まで。1クラブの値段</small>`:`<div><b>${CLUB_COST.toLocaleString()}</b>ペリカ</div><small>1クラブの値段</small>`}</div>`;
     h+=`<div class="sp-g">${Object.keys(CLUBS).sort((a,b)=>jp(a).localeCompare(jp(b),'ja')).map(c=>{ const k='c_'+c; return `<button class="${karteOpen===k&&mine[k]?'on':mine[k]?'own':''}" data-karte="${k}">${crest(c,28)}<span>${esc(jp(c))}</span></button>`; }).join('')}</div>`;
     if(karteOpen && isClubItem(karteOpen) && mine[karteOpen]) h+=`<div id="shopOut">${cbReport(clubMatches(),Object.keys(CLUBS),karteOpen.slice(2),clubNext(karteOpen.slice(2)),x=>esc(jp(x)),x=>crest(x,20))}</div>`;
   } else h+=`<div class="empty">近日入荷</div>`;
-  h+=`<div class="divider"></div><div class="sec"><h2>賭け方カルテ</h2><p>1人ぶん<b>${KARTE_COST}ペリカ</b>。5人それぞれの型、クセ、弱点、勝ち方。結果が出た試合の票だけで作っとる</p></div>`;
+  h+=`<div class="divider"></div>${shopManAd()}`;
   if(!g) h+=`<div class="empty">節が終わったら並ぶ</div>`;
   else {
     h+=`<div class="k-sl">${PLAYERS.map(p=>{ const x=mine[p], on=karteOpen===p && x, old=x && x.gw<g;
