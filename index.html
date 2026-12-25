@@ -2005,8 +2005,9 @@ function crownSVG(){
 }
 window.crownSVG = crownSVG;
 /* ══════ クリスマス（2026/12/25 日本時間の1日だけ） ══════
-   xmas/draw/{名前} = { at, r:'ana' | 'sake' | 0..4 }  … 1人1回。数字はハズレ
-   5本の中身：分析タダ券1、一杯おごる券1、ハズレ3。賭けには影響なし。
+   xmas/draw/{名前} = { at, r:'ana' | 'book' | 0..4 }  … 1人1回。数字はハズレ
+   5本の中身：分析タダ券1、写真集1、ハズレ3。賭けには影響なし。
+   'sake'（一杯おごる券）は途中で廃止。先に引いた人のぶんは有効のまま、新しくは出えへん。
    'win' は景品を決める前に出た当たり。分析タダ券として扱う。
    ガチャと飾りは日付で勝手に消える */
 const XMAS_FROM = Date.UTC(2026,11,24,15), XMAS_TO = Date.UTC(2026,11,25,15);
@@ -2016,6 +2017,7 @@ const XMAS_LOSE = [['🧦','片方だけの靴下','もう片方はサンタも�
 const xmasDraws = () => ((state&&state.xmas)||{}).draw || {};
 const XMAS_WIN = {
   ana :['🔮','分析タダ券','誰か1人ぶんの賭け方の分析を、タダで見れる。カルテのタブで使えるで'],
+  book:['📖','川口春奈ファースト写真集 直筆サイン入り','受け取り方は、さんふぁんに聞いてや'],
   sake:['🍻','一杯おごる券','次に会うたとき、さんふぁんが一杯おごる'] };
 const xmasPrize = r => r==='win' ? 'ana' : (XMAS_WIN[r] ? r : null);
 const xmasItem = r => XMAS_WIN[xmasPrize(r)] || XMAS_LOSE[r] || ['📦','ハズレ',''];
@@ -2054,7 +2056,7 @@ function xmasCard(){
   const d=xmasDraws(), me=meNow(), done=!!(me && d[me]) || xmasBusy;
   return `<div class="xg"><div class="xg-t">クリスマスガチャ<em>今日の24時まで</em></div>
     <div class="xg-s">${XMACHINE}<button class="xpull" data-xdraw="1" ${done?'disabled':''}>${done?'もう引いたで':'ガチャを回す'}</button>${done && !xmasBusy ? '<br><button class="xagain" data-xagain="1">🎬 ムービーをもう1回見る</button>' : ''}
-    <p>さんふぁんサンタから、1人1回だけのプレゼント。<br>5本のうち当たりは2本<br><b>🔮 分析タダ券</b>　<b>🍻 一杯おごる券</b></p></div>
+    <p>さんふぁんサンタから、1人1回だけのプレゼント。<br>何が入っとるかは、<b>開けてからのお楽しみ</b></p></div>
     ${PLAYERS.map(p=>{ const x=(xmasBusy && p===me) ? null : d[p], l=x && xmasItem(x.r);
       return `<div class="xrow">${avatar(p,24)}<span>${esc(p)}</span><span class="${x&&xmasPrize(x.r)?'w':''}">${!x?'まだ引いてへん':`${l[0]} ${l[1]}`}</span></div>`; }).join('')}</div>`;
 }
@@ -2153,7 +2155,7 @@ async function xmasDraw(){
       if(cur[me]) return;
       const got = Object.values(cur), left = PLAYERS.length - got.length;
       /* 残っとるくじから1本。まだ出てへん当たり＋残りはハズレ */
-      const pool = Object.keys(XMAS_WIN).filter(k=>!got.some(x=>xmasPrize(x.r)===k));
+      const pool = ['ana','book'].filter(k=>!got.some(x=>xmasPrize(x.r)===k));
       const rest = XMAS_LOSE.map((_,i)=>i).filter(i=>!got.some(x=>x.r===i));
       while(pool.length < left) pool.push(rest.splice(Math.floor(Math.random()*rest.length),1)[0]);
       cur[me] = { at:Date.now(), r: pool[Math.floor(Math.random()*pool.length)] };
