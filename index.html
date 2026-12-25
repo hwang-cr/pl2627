@@ -719,6 +719,64 @@ input,select{font-family:var(--body),'Noto Sans JP',sans-serif}
 .r1log{margin:6px 11px 8px;border-radius:10px;background:var(--panel);padding:9px 11px;font-size:11px;color:var(--purple-2)}
 .r1log summary{font-weight:800;cursor:pointer;color:var(--purple)}
 .r1log div{margin-top:6px;line-height:1.7;font-weight:600}
+
+/* ══ クリスマス（2026/12/25 だけ。body.xmas のときだけ効く） ══ */
+.xmas .crew{position:relative}
+.xmas .crew::before{content:'';position:absolute;left:-10px;top:-14px;width:30px;height:26px;transform:rotate(-20deg);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 34'%3E%3Cpath d='M5 26C7 10 18 2 33 9c3 2 4 7 3 11-3-3-5-4-7-4l3 10z' fill='%23C8102E'/%3E%3Crect x='2' y='24' width='33' height='8' rx='4' fill='%23fff' stroke='%23ddd'/%3E%3Ccircle cx='35' cy='21' r='4' fill='%23fff' stroke='%23ddd'/%3E%3C/svg%3E") center/contain no-repeat}
+.xh{position:relative;overflow:hidden;color:#fff;padding:36px 18px 46px;min-height:196px;background:linear-gradient(180deg,#1B0630,#5a1140 70%,#8c1838)}
+.xh .in{position:relative;z-index:3;padding-right:118px}
+.xh .eyebrow{font-size:10px;font-weight:700;letter-spacing:.18em;opacity:.9}
+.xh h1{font-family:'Dela Gothic One','Noto Sans JP',sans-serif;font-weight:400;font-size:25px;line-height:1.3;margin-top:4px}
+.xh .sub{font-size:11.5px;font-weight:600;margin-top:7px;opacity:.92;line-height:1.6}
+.xh .xl{position:absolute;left:0;top:0;width:100%;height:24px;z-index:2}
+.xh .xt{position:absolute;right:8px;bottom:8px;width:122px;z-index:2}
+.xh .hill{position:absolute;left:0;bottom:-1px;width:100%;height:36px;z-index:1}
+.xl circle,.xt .o{animation:xtw 1.5s infinite alternate}
+.xl circle:nth-of-type(3n),.xt .o:nth-of-type(3n){animation-delay:-.5s}
+.xl circle:nth-of-type(3n+1),.xt .o:nth-of-type(3n+1){animation-delay:-1s}
+@keyframes xtw{from{opacity:.4}to{opacity:1}}
+.xh .fl{position:absolute;top:-8px;border-radius:50%;background:#fff;opacity:.8;animation:xfl linear infinite}
+@keyframes xfl{to{transform:translate(18px,250px)}}
+.xg{margin:12px 12px 14px;border:1.5px solid var(--line);border-radius:16px;overflow:hidden;background:#fff}
+.xg-t{background:#C8102E;color:#fff;padding:11px 14px;font-weight:800;font-size:13.5px;display:flex;justify-content:space-between;align-items:center}
+.xg-t em{font-style:normal;font-size:10.5px;background:rgba(0,0,0,.25);padding:4px 10px;border-radius:12px}
+.xg-s{padding:14px 14px 16px;text-align:center;background:radial-gradient(circle at 50% 36%,#FFF6DC,#fff 68%)}
+.xg-s p{font-size:11.5px;font-weight:600;color:var(--grey);margin-top:12px;line-height:1.65}
+.xg-s p b{color:#C8102E}
+.xm{width:176px;max-width:62vw;display:block;margin:0 auto}
+.xpull{margin-top:14px;width:100%;max-width:300px;padding:14px;border:none;border-radius:14px;background:#C8102E;color:#fff;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 4px 0 #860a1e}
+.xpull:active{transform:translateY(3px);box-shadow:0 1px 0 #860a1e}
+.xpull:disabled{background:#8d8090;box-shadow:none;transform:none}
+.xrow{display:flex;align-items:center;gap:9px;padding:10px 14px;border-top:1px solid var(--line);font-size:12.5px;font-weight:700}
+.xrow>span:last-child{margin-left:auto;text-align:right;font-size:11.5px;color:var(--grey);font-weight:600}
+.xrow>span.w{color:#C8102E;font-weight:800}
+.xov{position:fixed;inset:0;background:rgba(27,6,48,.9);display:grid;place-items:center;z-index:200;padding:24px;overflow:hidden}
+.xov .xm{width:240px}
+.xov.go .globe{animation:xsh .16s 9 alternate}
+@keyframes xsh{from{transform:translateX(-3px)}to{transform:translateX(3px)}}
+.xm .knob{transform-box:fill-box;transform-origin:center;transition:transform 1.3s cubic-bezier(.5,0,.3,1)}
+.xov.go .knob{transform:rotate(540deg)}
+.xm .drop{opacity:0}
+.xov.out .drop{animation:xdr .6s cubic-bezier(.4,1.5,.6,1) forwards}
+@keyframes xdr{0%{opacity:0;transform:translateY(-26px)}30%{opacity:1}100%{opacity:1;transform:none}}
+.xres{position:relative;background:#fff;border-radius:22px;padding:26px 22px 22px;text-align:center;width:100%;max-width:320px;animation:xpo .45s cubic-bezier(.3,1.6,.6,1)}
+@keyframes xpo{from{transform:scale(.5);opacity:0}}
+.xres .e{font-size:62px;line-height:1.2}
+.xres h2{font-family:'Dela Gothic One','Noto Sans JP',sans-serif;font-weight:400;font-size:27px;margin:6px 0}
+.xres h3{font-size:16px;font-weight:800}
+.xres p{font-size:12.5px;line-height:1.7;color:var(--grey);font-weight:600;margin-top:8px}
+.xres.win{background:#FFF4D0;box-shadow:0 0 0 4px #F2C14E,0 0 60px #F2C14E}
+.xres.win h2{color:#C8102E}
+.xres button{margin-top:18px;width:100%;padding:13px;border:none;border-radius:12px;background:var(--purple);color:#fff;font-weight:800;font-size:14px;cursor:pointer}
+.xcf{position:absolute;top:-20px;width:9px;height:14px;animation:xcf 2.6s linear infinite}
+@keyframes xcf{to{transform:translateY(110vh) rotate(720deg)}}
+/* 覗き見券（第17節だけ） */
+.pkv{margin:10px 11px 12px;border-radius:12px;background:#FFF4D0;border:1.5px solid #F2C14E;padding:11px 12px;font-size:12px;font-weight:600;line-height:1.6;color:#5a3d00}
+.pkv b{font-weight:800}
+.pkv .bs{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.pkv .bs button{border:none;border-radius:10px;padding:10px 13px;background:var(--purple);color:#fff;font-weight:800;font-size:12px;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.xh *,.xg *,.xov *,.xov{animation-duration:.01s!important;animation-iteration-count:1!important}}
 </style>
 </head>
 <body>
@@ -1869,7 +1927,7 @@ function timeSig(){
   const now = Date.now();
   let locked = 0, kicked = 0;
   betMatches().forEach(f=>{ if(now>deadlineOf(f)) locked++; if(now>f.ko) kicked++; });
-  return (now>SEASON_LOCK?'S':'-')+(now>KICKOFF_1ST?'K':'-')+':'+locked+':'+kicked;
+  return (isXmas()?'X':'-')+(now>SEASON_LOCK?'S':'-')+(now>KICKOFF_1ST?'K':'-')+':'+locked+':'+kicked;
 }
 let lastSig = null;
 
@@ -1903,6 +1961,7 @@ function render(){
   meChip.classList.toggle('none', !meNm);
   const ct = document.getElementById('crewTag');
   if(ct) ct.textContent = CREW;
+  document.body.classList.toggle('xmas', isXmas());
   renderLogo();
   renderHero();
   document.querySelectorAll('#tabs button').forEach(b=>
@@ -1946,6 +2005,121 @@ function crownSVG(){
   return `<svg viewBox="0 0 24 24" aria-label="Premier League"><path d="M12 2.6 14.1 7l4.8.6-3.5 3.3 1 4.7L12 13.3 7.6 15.6l1-4.7L5.1 7.6 9.9 7 12 2.6Z"/><path d="M4 18.4h16v2.2H4z"/></svg>`;
 }
 window.crownSVG = crownSVG;
+/* ══════ クリスマス（2026/12/25 日本時間の1日だけ） ══════
+   xmas/draw/{名前} = { at, r:'win' | 0..4 }  … 1人1回。当たりは全体で1人
+   xmas/peek/{key}  = { by, p, at }            … 当たった人の覗き見券。1試合につき1人だけ選べる
+   ガチャと飾りは日付で勝手に消える。覗き見券は第17節の賭けの締切まで使える */
+const XMAS_FROM = Date.UTC(2026,11,24,15), XMAS_TO = Date.UTC(2026,11,25,15), PEEK_GW = 17;
+const isXmas = () => Date.now()>=XMAS_FROM && Date.now()<XMAS_TO;
+const XMAS_LOSE = [['🧦','片方だけの靴下','もう片方はサンタも知らん'],['📅','今年のカレンダー','残り6日、大事に使いや'],
+  ['🍗','チキンの骨','身はさんふぁんが食べた'],['📦','空の箱','リボンだけは本気で結んだ'],['🔌','ツリーの電源コード','ツリー本体は付いてへん']];
+const xmasDraws = () => ((state&&state.xmas)||{}).draw || {};
+const peekOwner = () => { const d=xmasDraws(); return Object.keys(d).find(p=>d[p] && d[p].r==='win') || null; };
+const peekOf = key => (((state&&state.xmas)||{}).peek||{})[key] || null;
+let xmasBusy = false;
+const XC = ['#C8102E','#0B5D3B','#F2C14E','#5B2D8E'];
+const XMACHINE = (()=>{
+  const caps=[[62,142],[92,156],[124,158],[154,148],[76,116],[108,126],[140,120],[168,118],[94,90],[126,92],[154,88]].map(([x,y],i)=>
+    `<g transform="rotate(${i*47%80-40} ${x} ${y})"><circle cx="${x}" cy="${y}" r="16.5" fill="#fff"/><path d="M${x-16.5} ${y}a16.5 16.5 0 0 1 33 0z" fill="${XC[i%4]}"/><circle cx="${x}" cy="${y}" r="16.5" fill="none" stroke="#37003C" stroke-width="2"/></g>`).join('');
+  return `<svg class="xm" viewBox="0 0 230 290" role="img" aria-label="ガチャガチャの機械"><g class="globe"><circle cx="115" cy="98" r="84" fill="#EAF6FF" stroke="#37003C" stroke-width="5"/>${caps}<path d="M58 62c10-18 24-27 40-31" stroke="#fff" stroke-width="8" stroke-linecap="round" fill="none"/></g>
+  <path d="M44 34C60 8 98-2 136 6c24 5 40 18 48 30z" fill="#fff" stroke="#37003C" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M42 166h146l14 106a10 10 0 0 1-10 11H38a10 10 0 0 1-10-11z" fill="#C8102E" stroke="#37003C" stroke-width="5" stroke-linejoin="round"/>
+  <rect x="34" y="157" width="162" height="16" rx="8" fill="#F2C14E" stroke="#37003C" stroke-width="4"/>
+  <g class="knob"><circle cx="82" cy="215" r="25" fill="#fff" stroke="#37003C" stroke-width="4"/><rect x="62" y="209" width="40" height="12" rx="6" fill="#37003C"/></g>
+  <rect x="122" y="190" width="56" height="64" rx="12" fill="#37003C"/>
+  <g class="drop"><circle cx="150" cy="232" r="19" fill="#fff"/><path d="M131 232a19 19 0 0 1 38 0z" fill="#0B5D3B"/><circle cx="150" cy="232" r="19" fill="none" stroke="#F2C14E" stroke-width="3"/></g></svg>`;
+})();
+function xmasHero(sub){
+  const cs=['#FF4D5E','#00FF87','#F2C14E','#6FD6FF'];
+  const lights=Array.from({length:13},(_,i)=>`<circle cx="${15+i*30}" cy="${12+(i%2)*3}" r="4.5" fill="${cs[i%4]}"/>`).join('');
+  const orn=[[60,46],[46,70],[74,66],[36,98],[60,92],[86,96],[28,128],[52,122],[74,130],[96,124]].map(([x,y],i)=>
+    `<circle class="o" cx="${x}" cy="${y}" r="4.6" fill="${cs[i%4]}"/>`).join('');
+  const snow=Array.from({length:30},(_,i)=>{ const z=2+(i*7%5), t=6+(i*5%7);
+    return `<span class="fl" style="left:${i*37%100}%;width:${z}px;height:${z}px;animation-duration:${t}s;animation-delay:-${(i*13%70)/10}s"></span>`; }).join('');
+  return `<div class="xh">${snow}
+    <svg class="xl" viewBox="0 0 390 26" preserveAspectRatio="none"><path d="M0 2Q32 20 65 2T130 2T195 2T260 2T325 2T390 2" stroke="#a98bad" fill="none" stroke-width="1.5"/>${lights}</svg>
+    <svg class="hill" viewBox="0 0 390 46" preserveAspectRatio="none"><path d="M0 46V26C70 4 130 8 200 24s130 10 190-6v28z" fill="#fff"/></svg>
+    <svg class="xt" viewBox="0 0 122 172" role="img" aria-label="クリスマスツリー"><rect x="53" y="140" width="16" height="24" rx="3" fill="#7A4A21"/>
+      <path d="M61 76 112 146H10z" fill="#0B5D3B"/><path d="M61 48 102 110H20z" fill="#0F7048"/><path d="M61 20 90 74H32z" fill="#148758"/>
+      <path d="M36 72q26 13 50-1M24 108q38 16 74-1M16 142q46 12 90-1" stroke="#fff" stroke-width="3.5" stroke-linecap="round" fill="none" opacity=".85"/>
+      ${orn}<path d="M61 4l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#F2C14E"/>
+      <rect x="14" y="148" width="28" height="20" rx="2" fill="#C8102E"/><path d="M28 148v20" stroke="#F2C14E" stroke-width="4"/>
+      <rect x="80" y="152" width="24" height="16" rx="2" fill="#5B2D8E"/><path d="M92 152v16" stroke="#fff" stroke-width="3.5"/></svg>
+    <div class="in"><div class="eyebrow">MATCHWEEK ${curGw}</div><h1>メリー<br>クリスマス</h1><div class="sub">${sub}</div></div></div>`;
+}
+function xmasCard(){
+  const d=xmasDraws(), me=meNow(), done=!!(me && d[me]) || xmasBusy;
+  return `<div class="xg"><div class="xg-t">クリスマスガチャ<em>今日の24時まで</em></div>
+    <div class="xg-s">${XMACHINE}<button class="xpull" data-xdraw="1" ${done?'disabled':''}>${done?'もう引いたで':'ガチャを回す'}</button>
+    <p>さんふぁんサンタから、1人1回だけのプレゼント。<br>5人の中で当たりは1人。景品は<b>第${PEEK_GW}節の覗き見券</b><br>1試合につき1人だけ選んで、締切前にその人の票を見れる</p></div>
+    ${PLAYERS.map(p=>{ const x=(xmasBusy && p===me) ? null : d[p], l=x && XMAS_LOSE[x.r];
+      return `<div class="xrow">${avatar(p,24)}<span>${esc(p)}</span><span class="${x&&x.r==='win'?'w':''}">${!x?'まだ引いてへん':x.r==='win'?'🎅 当たり':l?`${l[0]} ${l[1]}`:'ハズレ'}</span></div>`; }).join('')}</div>`;
+}
+async function xmasDraw(){
+  if(xmasBusy) return;
+  if(!isXmas()){ toast('ガチャは終わったで'); return; }
+  const me = await whoAmI(); if(!me || xmasBusy) return;
+  if(xmasDraws()[me]){ toast('もう引いたで。1人1回だけ'); render(); return; }
+  xmasBusy = true;
+  let rs;
+  try{
+    /* 同時に押しても当たりが2人にならんよう、サーバー側の最新を見て決める */
+    rs = await db.ref(`${ROOT}/xmas/draw`).transaction(cur=>{
+      cur = cur || {};
+      if(cur[me]) return;
+      const got = Object.values(cur), left = PLAYERS.length - got.length;
+      const win = !got.some(x=>x.r==='win') && Math.random() < 1/left;
+      const rest = XMAS_LOSE.map((_,i)=>i).filter(i=>!got.some(x=>x.r===i));
+      cur[me] = { at:Date.now(), r: win ? 'win' : rest[Math.floor(Math.random()*rest.length)] };
+      return cur;
+    }, undefined, false);
+  }catch(e){ xmasBusy=false; toast('通信がうまくいかんかった。もう一回押して'); render(); return; }
+  const got = ((rs.snapshot.val()||{})[me]);
+  if(!rs.committed || !got){ xmasBusy=false; toast('もう引いたで。1人1回だけ'); render(); return; }
+  const ov=document.createElement('div'); ov.className='xov'; ov.innerHTML=XMACHINE; document.body.appendChild(ov);
+  setTimeout(()=>ov.classList.add('go'),60);
+  setTimeout(()=>ov.classList.add('out'),1450);
+  setTimeout(()=>{
+    const w = got.r==='win', x = w ? null : XMAS_LOSE[got.r];
+    ov.innerHTML = (w?Array.from({length:40},(_,k)=>`<i class="xcf" style="left:${k*41%100}%;background:${XC[k%4]};animation-delay:-${(k*17%26)/10}s"></i>`).join(''):'')
+      + `<div class="xres ${w?'win':''}"><div class="e">${w?'🎅':x[0]}</div><h2>${w?'大当たり':'ハズレ'}</h2><h3>${w?`第${PEEK_GW}節の覗き見券`:x[1]}</h3>
+        <p>${w?'試合カードに黄色い枠が出る。1試合につき1人だけ選んで、締切前にその人の票を見れるで':x[2]}</p><button>閉じる</button></div>`;
+    ov.querySelector('button').onclick=()=>{ ov.remove(); xmasBusy=false; render(); };
+  },2450);
+}
+/* 覗いた票。票の中身が変わったら復号し直す（締切まで最新が見える） */
+const peekCache = {};
+function peekVal(key, p){
+  const blob = ((state.enc||{})[key]||{})[p]; if(!blob) return null;
+  const c = peekCache[key];
+  if(c && c.blob===blob && c.p===p) return c.v;
+  const n = peekCache[key] = { blob, p, v:undefined };
+  unseal(key, p, blob).then(v=>{ n.v = (v && validPick(key,v)) ? v : null; render(); });
+  return undefined;
+}
+function peekHtml(f, me){
+  if(f.gw!==PEEK_GW) return '';
+  const pk = peekOf(f.key), own = peekOwner();
+  if(isLocked(f)) return pk ? `<div class="pkv">🔍 <b>${esc(pk.by)}</b> が <b>${esc(pk.p)}</b> の票を覗いとった</div>` : '';
+  if(!own || own!==me || xmasBusy) return '';
+  if(pk){
+    const v = peekVal(f.key, pk.p);
+    return `<div class="pkv">🔍 <b>${esc(pk.p)}</b> の票：<b>${v===undefined?'確認中…':v===null?'今は票なし':esc(optLabel(f.key,f,v,true))}</b><br>締切までに本人が変えたら、ここも変わる</div>`;
+  }
+  const enc=(state.enc||{})[f.key]||{}, c=playersFor(f).filter(p=>p!==me && enc[p]);
+  return `<div class="pkv">🎟 <b>覗き見券</b>：この試合で1人だけ票を見れる。選び直しはでけへん
+    ${c.length?`<div class="bs">${c.map(p=>`<button data-peek="${f.key}" data-p="${esc(p)}">${esc(p)}</button>`).join('')}</div>`:'<br>まだ誰も投票してへん。票が入ったら選べる'}</div>`;
+}
+async function peekUse(key, p){
+  const f=byKey[key], me=await whoAmI();
+  if(!f || !me || me!==peekOwner()) return;
+  if(isLocked(f)){ toast('もう締切やで'); return; }
+  if(peekOf(key)){ toast('この試合はもう使うたで'); return; }
+  if(!await ask(`${jp(f.h)} vs ${jp(f.a)}\n\n${p} の票を覗く？\nこの試合ではもう選び直せへん。誰を覗いたかは締切後に全員に見える`)) return;
+  try{ await db.ref(`${ROOT}/xmas/peek/${key}`).transaction(c=>c ? undefined : { by:me, p, at:Date.now() }, undefined, false); }
+  catch(e){ toast('通信がうまくいかんかった。もう一回押して'); }
+}
+
 function renderHero(){
   const box=document.getElementById('heroBox');
   if(curTab==='club'){
@@ -1970,6 +2144,7 @@ function renderHero(){
   const sub = fs.length ? `${dateJp(fs[0].ko)} 〜 ${dateJp(fs[fs.length-1].ko)}・日本時間` : '';
   /* 開幕カウントダウンは試合タブだけ。他のタブでは邪魔になる */
   if(curTab==='match' && Date.now() < KICKOFF_1ST){ box.innerHTML = heroCountdown(); return; }
+  if(isXmas()){ box.innerHTML = xmasHero(sub); return; }
   box.innerHTML = `<div class="hero"><div class="in">
     <div class="eyebrow">MATCHWEEK</div>
     <div class="mw"><b>${String(curGw).padStart(2,'0')}</b><i>/${GW_MAX}</i></div>
@@ -2048,7 +2223,7 @@ function viewMatch(){
   const taken = Object.values(noms);
   const me = meNow();
   const fs = fxOf(curGw);
-  let html = mwBar();
+  let html = (isXmas() ? xmasCard() : '') + mwBar();
 
   /* 指名済み＝賭けチケット */
   const tickets = fs.filter(f=>taken.includes(f.key));
@@ -2253,7 +2428,7 @@ function ticket(f, nomBy){
   return `<div class="tk">
     <div class="tk-top"><div class="who">指名：<b>${esc(nomBy||'?')}</b></div>
       <span class="rate">${STAKE.toLocaleString()}ペリカ</span>${nomCtl}<div class="sp"></div>${dl}</div>
-    ${fxLine(f)}${condLine}${nomNote(f, nomBy, me)}${r1LogHtml(f)}${picksHtml}${rows}${ovHtml}${extra}
+    ${fxLine(f)}${condLine}${nomNote(f, nomBy, me)}${r1LogHtml(f)}${picksHtml}${peekHtml(f, me)}${rows}${ovHtml}${extra}
     <div style="height:11px"></div></div>`;
 }
 /* 1回目（不成立）の記録。ずっと残す */
@@ -3401,6 +3576,8 @@ function viewRules(){
 
 /* ══════ 操作 ══════ */
 function bind(){
+  document.querySelectorAll('[data-xdraw]').forEach(b=>b.onclick=xmasDraw);
+  document.querySelectorAll('[data-peek]').forEach(b=>b.onclick=()=>peekUse(b.dataset.peek, b.dataset.p));
   const nbLock = !!document.querySelector('[data-nbunlock]');
   if(!nbLock && (curTab==='record' || curTab==='money')) bindRecord();
   document.querySelectorAll('[data-nbopen]').forEach(b=>b.onclick=()=>nbReveal([b.dataset.nbopen]));
