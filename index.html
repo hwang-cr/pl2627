@@ -2049,9 +2049,9 @@ window.crownSVG = crownSVG;
    ギフトボックス5個から、早い者勝ちで1人1個選ぶ。
    xmas/box/{名前} = { at, box:0..4, r:'ana' | 'book' | 0..5 }  … 数字はハズレ（5はポカ蔵で、必ず1個入る）
    5個の中身：分析タダ券1、写真集1、ポカ蔵1、ほかのハズレ2。賭けには影響なし。
-   人の中身は、5人全員が開けるか24時を過ぎるまで見せへん（残りの当たりがバレるから）。
+   開けたら中身はすぐ全員に見える。箱は5人全員が開けるまで残って、最後の1個が開いて24時間たったら消える。
    xmas/draw は前のガチャの記録。もう使ってへん
-   箱と飾りは日付で勝手に消える */
+   飾りは日付で勝手に消える */
 const XMAS_FROM = Date.UTC(2026,11,24,15), XMAS_TO = Date.UTC(2026,11,25,15);
 /* クリスマスと売店の公開スイッチ。true の間は管理人にだけ見える（データはそのまま）。公開するときは false にするだけ */
 const HIDE_NEW = true;
@@ -2060,8 +2060,9 @@ const isXmas = () => showNew() && Date.now()>=XMAS_FROM && Date.now()<XMAS_TO;
 const XMAS_LOSE = [['🧦','片方だけの靴下','もう片方はサンタも知らん'],['📅','今年のカレンダー','残り6日、大事に使いや'],
   ['🍗','チキンの骨','身はさんふぁんが食べた'],['📦','空の箱','リボンだけは本気で結んだ'],['🔌','ツリーの電源コード','ツリー本体は付いてへん'],['😜','ポカ蔵','よりによってポカ蔵。返品は受け付けてへん']];
 const xmasDraws = () => ((state&&state.xmas)||{}).box || {};
-/* その人の中身を見せてええか */
-const xmasSeen = p => p===meNow() || Date.now()>=XMAS_TO || PLAYERS.every(q=>xmasDraws()[q]);
+const xmasLeft = () => PLAYERS.filter(p=>!xmasDraws()[p]).length;
+/* 箱を出しとく間。飾り（isXmas）とは別 */
+const boxOn = () => showNew() && Date.now()>=XMAS_FROM && (Date.now()<XMAS_TO || xmasLeft()>0 || Date.now() < Math.max(...PLAYERS.map(p=>xmasDraws()[p].at))+86400000);
 const XMAS_WIN = {
   ana :['🔮','分析タダ券','売店で使える。クラブカルテ20クラブ全部か、賭け方カルテ1人ぶん、どっちかタダ'],
   book:['📖','川口春奈ファースト写真集 直筆サイン入り','受け取り方は、さんふぁんに聞いてや'],
@@ -2094,12 +2095,12 @@ function xmasHero(sub){
     <div class="in"><div class="eyebrow">MATCHWEEK ${curGw}</div><h1>メリー<br>クリスマス</h1><div class="sub">${sub}</div></div></div>`;
 }
 function xmasCard(){
-  const d=xmasDraws(), me=meNow(), mine=me && d[me], left=PLAYERS.length-Object.keys(d).length;
-  const boxes=XBOX.map((_,i)=>{ const p=PLAYERS.find(q=>d[q] && d[q].box===i), show=p && !(xmasBusy && p===me) && xmasSeen(p);
+  const d=xmasDraws(), me=meNow(), mine=me && d[me], left=xmasLeft();
+  const boxes=XBOX.map((_,i)=>{ const p=PLAYERS.find(q=>d[q] && d[q].box===i), show=p && !(xmasBusy && p===me);
     return `<button class="gb${p?' got':''}${p&&p===me?' me':''}" ${p||mine||xmasBusy?'disabled':''} data-xbox="${i}" aria-label="${i+1}番の箱${p?'、'+esc(p)+'が選んだ':''}">${giftSvg(i,!!p)}
       ${p?`<span>${avatar(p,20)}${esc(p)}</span><small>${show?xmasItem(d[p].r)[0]+' '+esc(xmasItem(d[p].r)[1]):'もろた'}</small>`:`<span>${i+1}番</span>`}</button>`; }).join('');
-  return `${HIDE_NEW?'<div class="hd-n">🔒 今はさんふぁんにしか見えてへん</div>':''}<div class="xg"><div class="xg-t">クリスマスギフトボックス<em>今日の24時まで</em></div>
-    <div class="xg-s"><p class="gb-l">${mine||xmasBusy ? (left?`あと${left}個。全員が開けたら、みんなの中身が出る`:'全部開いた。結果発表') : '好きな箱を1つ選んで。早い者勝ち'}</p>
+  return `${HIDE_NEW?'<div class="hd-n">🔒 今はさんふぁんにしか見えてへん</div>':''}<div class="xg"><div class="xg-t">クリスマスギフトボックス<em>全員が開けるまで</em></div>
+    <div class="xg-s"><p class="gb-l">${mine||xmasBusy ? (left?`残り${left}個。まだ開けてへんのは ${PLAYERS.filter(p=>!d[p]).map(esc).join('、')}`:'全部開いた') : '好きな箱を1つ選んで。早い者勝ち'}</p>
     <div class="gbs">${boxes}</div>${mine && !xmasBusy ? '<button class="xagain" data-xagain="1">🎬 開けるとこをもう1回見る</button>' : ''}
     <p>さんふぁんサンタから、1人1個だけのプレゼント。<br>5個のうち何個かに、<b>当たり</b>が入っとる</p></div></div>`;
 }
@@ -2181,7 +2182,7 @@ function xmasReplay(){ const me=meNow(), d=me && xmasDraws()[me]; if(!d || xmasB
 async function xmasPick(box){
   if(xmasBusy) return;
   const ac = xmasAudio(), stop = m => { if(ac) ac.close(); if(m) toast(m); render(); };
-  if(!isXmas()) return stop('プレゼントは終わったで');
+  if(!boxOn()) return stop('プレゼントは終わったで');
   const me = await whoAmI(); if(!me || xmasBusy) return stop();
   if(xmasDraws()[me]) return stop('もう開けたで。1人1個だけ');
   if(!await ask(`🎁 ${box+1}番の箱を開ける？\n\n1人1個だけ。選び直しはでけへん`)) return stop();
@@ -2679,7 +2680,7 @@ function viewMatch(){
   const taken = Object.values(noms);
   const me = meNow();
   const fs = fxOf(curGw);
-  let html = (isXmas() ? xmasCard() : '') + mwBar();
+  let html = (boxOn() ? xmasCard() : '') + mwBar();
 
   /* 指名済み＝賭けチケット */
   const tickets = fs.filter(f=>taken.includes(f.key));
@@ -3432,7 +3433,7 @@ function viewMoney(){
     if(showNew()) html += `<div class="lt-h">売店の買いもん</div>` + (sl.length ? `<div class="pen">` + sl.map(x=>
       row(x.by, `${stamp(x.at)} · ${esc(shopWhat(x))}${x.free?'（タダ券）':x.amt?`（払う相手：${esc(ADMIN)}）`:'（無料）'}`, x.amt?`−${x.amt.toLocaleString()}`:'0', 'dn')).join('') + `</div>` : `<div class="empty">まだ誰も買うてへん</div>`);
     const gs=PLAYERS.filter(p=>gd[p] && !(xmasBusy && p===meNow())).sort((a,b)=>gd[a].at-gd[b].at);
-    if(gs.length) html += `<div class="lt-h">クリスマスギフトボックス2026の結果</div><div class="pen">` + gs.map(p=>{ if(!xmasSeen(p)) return row(p, `${stamp(gd[p].at)} · 中身は全員が開けてから`, '？', 'lose'); const w=xmasPrize(gd[p].r), it=xmasItem(gd[p].r);
+    if(gs.length) html += `<div class="lt-h">クリスマスギフトボックス2026の結果</div><div class="pen">` + gs.map(p=>{ const w=xmasPrize(gd[p].r), it=xmasItem(gd[p].r);
       const used = w==='ana' && p!==ADMIN ? (Object.values(karteOf(p)).some(x=>x.free) ? '（使用済み）' : '（まだ使ってへん）') : '';
       return row(p, `${gd[p].at?stamp(gd[p].at)+' · ':''}${it[0]} ${esc(it[1])}${used}`, w?'当たり':'ハズレ', w?'':'lose'); }).join('') + `</div>`;
   }
