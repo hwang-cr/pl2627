@@ -747,6 +747,8 @@ input,select{font-family:var(--body),'Noto Sans JP',sans-serif}
 .xrow{display:flex;align-items:center;gap:9px;padding:10px 14px;border-top:1px solid var(--line);font-size:12.5px;font-weight:700}
 .xrow>span:last-child{margin-left:auto;text-align:right;font-size:11.5px;color:var(--grey);font-weight:600}
 .xrow>span.w{color:#C8102E;font-weight:800}
+.mm-b{display:flex;align-items:center;gap:11px;width:100%;border:0;background:#fff;color:var(--purple);padding:14px;text-align:left;font-family:inherit;cursor:pointer}.mm-b>span{font-size:26px}.mm-b div{flex:1;min-width:0}.mm-b b{display:block;font-size:14.5px;font-weight:800}.mm-b small{font-size:11.5px;font-weight:600;color:var(--grey)}.mm-b i{font-style:normal;font-size:12px;font-weight:800;border:1.5px solid var(--purple);border-radius:10px;padding:7px 13px}
+.mm .gb{cursor:default}.mm .gb svg{animation:none!important}
 /* 箱を開けるムービー */
 .gm{position:fixed;inset:0;z-index:200;background:#120424;touch-action:none;user-select:none;-webkit-user-select:none}.gm canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
 .gm .gm-s,.gm .gm-m{position:absolute;top:calc(14px + env(safe-area-inset-top));border:0;border-radius:20px;background:rgba(0,0,0,.4);color:#fff;font-weight:700;font-size:12px;padding:10px 15px;width:auto;margin:0;cursor:pointer}.gm-s{right:14px}.gm-m{left:14px}
@@ -1969,7 +1971,7 @@ function timeSig(){
   const now = Date.now();
   let locked = 0, kicked = 0;
   betMatches().forEach(f=>{ if(now>deadlineOf(f)) locked++; if(now>f.ko) kicked++; });
-  return (isXmas()?'X':'-')+(now>SEASON_LOCK?'S':'-')+(now>KICKOFF_1ST?'K':'-')+':'+locked+':'+kicked;
+  return (isXmas()?'X':'-')+(boxOn()?'B':'-')+(now>SEASON_LOCK?'S':'-')+(now>KICKOFF_1ST?'K':'-')+':'+locked+':'+kicked;
 }
 let lastSig = null;
 
@@ -2034,6 +2036,7 @@ function render(){
   else if(curTab==='members') v.innerHTML = viewMembers();
   else if(curTab==='rules') v.innerHTML = viewRules();
   else v.innerHTML = viewSeason();
+  if(curTab==='record') v.insertAdjacentHTML('beforeend', viewMemory());   /* 結果隠しの間も思い出は見れる */
   if(nbBar) v.insertAdjacentHTML('afterbegin', nbBar);
   lastSig = timeSig();
   if(curTab==='club') cxDrawMap();
@@ -2054,7 +2057,7 @@ window.crownSVG = crownSVG;
    xmas/box/{名前} = { at, box:0..4, q:'don'|'jak'（質問の手紙）, a:選んだ答え, r:結果 }  … r がまだ無い＝手紙を読んどる途中
    質問の手紙は2通。当てたら景品（XMAS_Q）、間違えたらその手紙は残りの箱に戻る。
    2通とも当てられたら、残りの箱は質問なしのハズレ（r = 0..4）。賭けには影響なし。
-   開けたら中身はすぐ全員に見える。箱は5人全員が開けるまで残って、最後の1個が開いて24時間たったら消える。
+   開けたら中身はすぐ全員に見える。箱の画面は12/26 10時（日本時間）に消えて、新聞タブの「思い出」（MEMORY）に残る。
    xmas/draw は前のガチャの記録。もう使ってへん
    飾りは日付で勝手に消える */
 const XMAS_FROM = Date.UTC(2026,11,24,15), XMAS_TO = Date.UTC(2026,11,25,15);
@@ -2064,6 +2067,7 @@ const showNew = () => !HIDE_NEW || !!(state && meNow()===ADMIN);
 const isXmas = () => showNew() && Date.now()>=XMAS_FROM && Date.now()<XMAS_TO;
 const XMAS_LOSE = [['🧦','片方だけの靴下','もう片方はサンタも知らん'],['📅','今年のカレンダー','残り6日、大事に使いや'],
   ['🍗','チキンの骨','身はさんふぁんが食べた'],['📦','空の箱','リボンだけは本気で結んだ'],['🔌','ツリーの電源コード','ツリー本体は付いてへん'],['','ポカ蔵','']];
+const BOX_END = Date.UTC(2026,11,26,1);   /* 箱の画面は12/26 10時（日本時間）まで。あとは新聞タブの思い出 */
 const xmasDraws = () => ((state&&state.xmas)||{}).box || {};
 /* 自分の箱を譲った人→もらった人。譲った分は xmas/box/{譲った人} に to:もらった人 つきで入る（＝5個で全員ぶん、の数え方はそのまま） */
 const XGIFT = { from:'さんふぁん', to:'よんす' };
@@ -2076,7 +2080,7 @@ const xmasGive = p => p===XGIFT.from && xmasWho(p)!==p;
 const xmasDone = p => !!xmasDraws()[p] && xmasDraws()[p].r!=null;
 const xmasLeft = () => PLAYERS.filter(p=>!xmasDone(p)).length;
 /* 箱を出しとく間。飾り（isXmas）とは別 */
-const boxOn = () => showNew() && Date.now()>=XMAS_FROM && (Date.now()<XMAS_TO || xmasLeft()>0 || Date.now() < Math.max(...PLAYERS.map(p=>xmasDraws()[p].at))+86400000);
+const boxOn = () => showNew() && Date.now()>=XMAS_FROM && Date.now()<BOX_END;
 const XMAS_WIN = {
   ana :['🔮','分析タダ券','売店で使える。クラブカルテ20クラブ全部か、賭け方カルテ1人ぶん、どっちかタダ'],
   book:['📖','川口春奈ファースト写真集 直筆サイン入り','受け取り方は、さんふぁんに聞いてや'],
@@ -2097,7 +2101,7 @@ const XBOX = [['#C8102E','#F2C14E'],['#0B8A57','#FFFFFF'],['#6A3AB2','#F2C14E'],
 const giftSvg = (i,open) => { const [c,r]=XBOX[i], k='stroke="#37003C" stroke-width="4" stroke-linejoin="round"';
   const lid=`<rect x="8" y="34" width="104" height="24" rx="4" fill="${c}" ${k}/><rect x="50" y="36" width="20" height="20" fill="${r}"/><path d="M60 33C40 4 18 10 25 23s23 11 35 10c12 1 28 3 35-10S80 4 60 33z" fill="${r}" ${k}/><circle cx="60" cy="31" r="6" fill="${r}" ${k}/>`;
   return `<svg viewBox="0 0 120 128" aria-hidden="true"><rect x="16" y="56" width="88" height="66" rx="5" fill="${c}" ${k}/><rect x="50" y="58" width="20" height="62" fill="${r}"/>${open?`<path d="M20 58h80l-9 11H29z" fill="#37003C"/><g transform="translate(30 -12) rotate(20 60 46) scale(.8)">${lid}</g>`:lid}</svg>`; };
-function xmasHero(sub){
+function xmasHero(sub, top){
   const cs=['#FF4D5E','#00FF87','#F2C14E','#6FD6FF'];
   const lights=Array.from({length:13},(_,i)=>`<circle cx="${15+i*30}" cy="${12+(i%2)*3}" r="4.5" fill="${cs[i%4]}"/>`).join('');
   const orn=[[60,46],[46,70],[74,66],[36,98],[60,92],[86,96],[28,128],[52,122],[74,130],[96,124]].map(([x,y],i)=>
@@ -2113,7 +2117,7 @@ function xmasHero(sub){
       ${orn}<path d="M61 4l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#F2C14E"/>
       <rect x="14" y="148" width="28" height="20" rx="2" fill="#C8102E"/><path d="M28 148v20" stroke="#F2C14E" stroke-width="4"/>
       <rect x="80" y="152" width="24" height="16" rx="2" fill="#5B2D8E"/><path d="M92 152v16" stroke="#fff" stroke-width="3.5"/></svg>
-    <div class="in"><div class="eyebrow">MATCHWEEK ${curGw}</div><h1>メリー<br>クリスマス</h1><div class="sub">${sub}</div></div></div>`;
+    <div class="in"><div class="eyebrow">${top||`MATCHWEEK ${curGw}`}</div><h1>メリー<br>クリスマス</h1><div class="sub">${sub}</div></div></div>`;
 }
 /* 誰がどの箱を引いて、どの質問にどう答えたか。間違えられた手紙は残りの箱に戻るから、
    その質問がもう出えへんと決まるまで（当てられたか、全員が開けたか）は、中身を伏せる */
@@ -2130,10 +2134,28 @@ function xmasCard(){
   const boxes=XBOX.map((_,i)=>{ const p=PLAYERS.find(q=>d[q] && d[q].box===i), show=p && xmasBusy!==p, w=p&&xmasWho(p);
     return `<button class="gb${p?' got':''}${p&&w===me?' me':''}" ${p||!can||xmasBusy?'disabled':''} data-xbox="${i}" aria-label="${i+1}番の箱${p?'、'+esc(w)+'が選んだ':''}">${giftSvg(i,!!p)}
       ${p?`<span>${avatar(w,20)}${esc(w)}</span>${xmasGive(p)?`<small>${gv}</small>`:''}<small>${!show?'開けとる途中':d[p].r==null?'✉️ 手紙を読み中':(xmasItem(d[p].r)[0]+' '+esc(xmasItem(d[p].r)[1])).trim()}</small>`:`<span>${i+1}番</span>${wait&&left0===1?`<small>${gv}</small>`:''}`}</button>`; }).join('');
-  return `${HIDE_NEW?'<div class="hd-n">🔒 今はさんふぁんにしか見えてへん</div>':''}<div class="xg"><div class="xg-t">クリスマスギフトボックス<em>全員が開けるまで</em></div>
+  return `${HIDE_NEW?'<div class="hd-n">🔒 今はさんふぁんにしか見えてへん</div>':''}<div class="xg"><div class="xg-t">クリスマスギフトボックス<em>26日の朝10時まで</em></div>
     <div class="xg-s"><p class="gb-l">${wait&&!xmasBusy&&me===XGIFT.to&&can&&mine ? `🎁 ${gv}。もう1個開けてええで` : me&&!can||xmasBusy ? (left?`${wait?`🎁 ${gv}、箱のプレゼント<br>`:''}まだ開けてへんのは ${PLAYERS.filter(p=>!xmasDone(p)).map(p=>esc(xmasWho(p))+(xmasGive(p)?`（${XGIFT.from}のぶん）`:'')).join('、')}`:'全部開いた') : '好きな箱を1つ選んで。早い者勝ち'}</p>
     <div class="gbs">${boxes}</div>${mine && !xmasBusy ? `<button class="xagain" data-xagain="1">${mine.r==null?'✉️ 手紙に答える':'🎬 開けるとこをもう1回見る'}</button>` : ''}
     <p>さんふぁんサンタから、1人1個だけのプレゼント。<br>リボンをほどいて開けてや。<b>手紙</b>が入っとったら、答えしだいで景品が当たる</p></div>${PLAYERS.filter(p=>d[p] && xmasBusy!==p).sort((a,b)=>d[a].at-d[b].at).map((p,i)=>(i?'':'<div class="xl-h">開けた記録</div>')+`<div class="xl-r">${avatar(xmasWho(p),24)}<div><b>${esc(xmasWho(p))}</b><small>${xmasGive(p)?gv+'の箱<br>':''}${stamp(d[p].at)}　${xmasLog(p)}</small></div><span class="${xmasPrize(d[p].r)?'w':''}">${d[p].r==null?'':xmasRank(d[p].r)}</span></div>`).join('')}${me===ADMIN?`<div class="xt-b"><b>試し見（さんふぁんにしか見えへん。何回でもOK、記録に残らん）</b><button data-xtry="don">ドンナルンマの手紙</button><button data-xtry="jak">ジャケの手紙</button><button data-xtry="">質問なし</button></div>`:''}</div>`;
+}
+/* ══ 思い出（新聞タブのいちばん下） ══
+   終わったイベントの画面を固定で残す。DBは見いひんから、データが消えても残る。次のイベントも MEMORY に足すだけ。
+   rows は開けた順。b=箱（0〜4） p=開けた人 from=譲った人 t=時間 q=質問の手紙 a=答え r=結果 */
+const MEMORY = [{ id:'xmas26', name:'2026年のクリスマス', day:'2026年12月25日（金）', rows:[
+  { b:0, p:'よんす', t:'21:55', r:3 },
+  { b:4, p:'りき', t:'22:13', r:4 },
+  { b:1, p:'りゅんで', t:'22:20', q:'jak', a:'ジャケ', r:'book' },
+  { b:2, p:'ふぁんさ', t:'22:24', r:1 },
+  { b:3, p:'よんす', from:'さんふぁん', t:'22:59', q:'don', a:'いいえ', r:'xdon' }] }];
+let memOpen = null;
+function viewMemory(){
+  return `<div class="divider"></div><div class="sec"><h2><span class="kick">MEMORIES</span>思い出</h2></div>` + MEMORY.map(m=>{
+    const on=memOpen===m.id, it=x=>{ const v=xmasItem(x.r); return `${v[0]} ${esc(v[1])}`.trim(); }, gv=x=>`${esc(x.from)}から<br>${esc(x.p)}へ`;
+    const top=m.rows.find(x=>xmasRank(x.r)==='大当たり');
+    return `<div class="xg mm"><button class="mm-b" data-mem="${m.id}" aria-expanded="${on}"><span>🎄</span><div><b>${m.name}</b><small>${top?`大当たりは${esc(top.p)}`:m.day}</small></div><i>${on?'閉じる':'見る'}</i></button>${on?`${xmasHero(m.day,'さんふぁんサンタのプレゼント')}
+      <div class="xg-t">クリスマスギフトボックス</div><div class="xg-s"><div class="gbs">${m.rows.slice().sort((a,b)=>a.b-b.b).map(x=>`<div class="gb">${giftSvg(x.b,true)}<span>${avatar(x.p,20)}${esc(x.p)}</span>${x.from?`<small>${gv(x)}</small>`:''}<small>${it(x)}</small></div>`).join('')}</div></div>
+      <div class="xl-h">開けた記録</div>${m.rows.map(x=>`<div class="xl-r">${avatar(x.p,24)}<div><b>${esc(x.p)}</b><small>${x.from?`${esc(x.from)}から ${esc(x.p)}への箱<br>`:''}${x.t}　${x.b+1}番の箱。${x.q?`質問：${XMAS_Q[x.q].q.replace('<br>','')} → <b>${esc(x.a)}</b>`:'手紙なし'}</small></div><span class="${xmasPrize(x.r)?'w':''}">${xmasRank(x.r)}</span></div>`).join('')}`:''}</div>`; }).join('');
 }
 /* 箱を開けるムービー。giftMovie({box, win, icon, title, text, onClose})。質問の手紙つきは q と onAnswer（答え→{win,icon,title,text}） */
 function giftMovie(o){
@@ -5299,6 +5321,7 @@ function rivalry(){
 
 /* 記録タブのタップ操作。bind() から呼ぶ */
 function bindRecord(){
+  document.querySelectorAll('[data-mem]').forEach(b=>b.onclick=()=>{ memOpen = memOpen===b.dataset.mem ? null : b.dataset.mem; render(); });
   document.querySelectorAll('[data-paper]').forEach(b=>b.onclick=()=>{ paperGw = +b.dataset.paper; render(); });
   document.querySelectorAll('[data-editor]').forEach(b=>b.onclick=async()=>{
     const g = +b.dataset.editor;
