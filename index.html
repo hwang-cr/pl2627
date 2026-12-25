@@ -790,6 +790,13 @@ input,select{font-family:var(--body),'Noto Sans JP',sans-serif}
 .sp-buy{display:block;width:calc(100% - 24px);margin:0 12px 12px;padding:15px 8px;border:none;border-radius:13px;background:var(--purple);color:#fff;font-size:15px;font-weight:800;cursor:pointer}
 .bd-r{padding:10px 0}.bd-r+.bd-r{border-top:1px solid var(--line)}.bd-t{display:flex;justify-content:space-between;font-size:12.5px;font-weight:800}.bd-t span{display:flex;align-items:center;gap:6px}.bd-p{display:flex;gap:2px;border-radius:7px;overflow:hidden;margin:6px 0 4px}.bd-p u{text-decoration:none;text-align:center;color:#fff;font-size:12px;font-weight:800;padding:4px 0;min-width:26px;background:var(--purple)}.bd-p u:nth-child(2){background:#85788A}.bd-p u:nth-child(3){background:#C8003F}.bd-r small{font-size:11.5px;font-weight:600;color:var(--grey)}.bd-r small b{color:var(--purple)}
 .bd-g{display:grid;grid-template-columns:1fr 1fr;gap:16px 14px}.bd-k>b{display:block;font-size:12.5px;font-weight:800;margin-bottom:4px}.bd-k span{display:grid;grid-template-columns:18px 1fr;gap:0 6px;align-items:center;font-size:12px;font-weight:700;padding:4px 0}.bd-k em{grid-column:2;font-style:normal;font-size:11px;font-weight:600;color:var(--grey)}
+.kiyaku{margin:22px 12px 6px;padding:16px 15px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:11.5px;line-height:1.75;font-weight:500;color:var(--grey)}.kiyaku h3{font-size:14px;font-weight:800;color:var(--purple);text-align:center;margin-bottom:8px}.kiyaku ol{padding-left:19px;margin:9px 0}.kiyaku li+li{margin-top:6px}.kiyaku li b{display:block;color:var(--purple);font-weight:800}
+.sp-c{display:inline-block;font-style:normal;font-size:10.5px;font-weight:800;background:rgba(0,0,0,.24);color:#fff;border-radius:10px;padding:2px 9px;margin:1px 0 4px}.sp-s .sp-c{display:table}
+.rndbtn{display:block;width:100%;margin:11px 0 2px;padding:13px;border:none;border-radius:13px;background:var(--purple);color:#fff;font-size:15px;font-weight:800;cursor:pointer}.rndbtn small{display:block;font-size:11px;font-weight:600;opacity:.85;margin-top:2px}
+.rndtag{font-size:11px;font-weight:800;color:var(--purple);background:#FFE27A;border-radius:12px;padding:3px 9px;white-space:nowrap}
+.rd{position:fixed;inset:0;z-index:200;background:rgba(27,6,48,.93);display:grid;place-items:center;padding:20px}.rd-b{width:100%;max-width:350px;text-align:center;color:#fff}.rd-b>small{font-size:12.5px;font-weight:700}.rd-d{font-size:58px;line-height:1.5;animation:rdd .5s linear infinite}.rd-d.stop{animation:none}@keyframes rdd{to{transform:rotate(360deg)}}
+.rd-m{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;background:#fff;color:var(--purple);border-radius:16px;padding:15px 10px;font-size:13.5px;font-weight:800;min-height:98px}.rd-m span{display:grid;justify-items:center;gap:7px}.rd-m em{font-style:normal;font-size:11px;color:var(--grey)}
+.rd-c{margin-top:12px;border-radius:13px;background:rgba(255,255,255,.13);padding:14px 12px;font-size:14px;font-weight:800;line-height:1.55}.rd .hit{animation:gmp .4s cubic-bezier(.3,1.6,.6,1)}.rd-c.hit{background:#FFE27A;color:var(--purple)}.rd-e p{font-size:12.5px;line-height:1.8;font-weight:600;margin:12px 0}.rd-e button{width:100%;padding:14px;border:none;border-radius:13px;background:var(--pink);color:#fff;font-size:14.5px;font-weight:800;cursor:pointer}
 .lt-h{padding:14px 15px 6px;font-size:13px;font-weight:800}.pen-r .amt.lose{color:var(--grey)}
 .sp-b{display:flex;justify-content:space-between;align-items:center;gap:10px;width:calc(100% - 24px);margin:0 12px 12px;padding:13px 15px;border:none;border-radius:14px;background:#C8102E;color:#fff;font-size:11.5px;font-weight:700;text-align:left;cursor:pointer}.sp-b em{display:block;font-style:normal;font-size:16px;font-weight:800;color:#FFE27A}.sp-b span:last-child{white-space:nowrap}.sp-b s{margin-right:6px;opacity:.85;font-size:13px}.sp-b b{font-size:22px;font-weight:800;margin-right:2px}
 .sp-s{position:relative;margin:6px 12px 12px;padding:14px 84px 13px 15px;border-radius:14px;background:#C8102E;color:#fff;font-size:12px;font-weight:700}
@@ -2038,7 +2045,7 @@ const XMAS_LOSE = [['🧦','片方だけの靴下','もう片方はサンタも�
   ['🍗','チキンの骨','身はさんふぁんが食べた'],['📦','空の箱','リボンだけは本気で結んだ'],['🔌','ツリーの電源コード','ツリー本体は付いてへん']];
 const xmasDraws = () => ((state&&state.xmas)||{}).draw || {};
 const XMAS_WIN = {
-  ana :['🔮','分析タダ券','売店のクラブカルテ、20クラブ全部がタダで見れる'],
+  ana :['🔮','分析タダ券','売店で使える。クラブカルテ20クラブ全部か、賭け方カルテ1人ぶん、どっちかタダ'],
   book:['📖','川口春奈ファースト写真集 直筆サイン入り','受け取り方は、さんふぁんに聞いてや'],
   sake:['🍻','一杯おごる券','次に会うたとき、さんふぁんが一杯おごる'] };
 const xmasPrize = r => r==='win' ? 'ana' : (XMAS_WIN[r] ? r : null);
@@ -2283,7 +2290,7 @@ const shopWhat = x => isClubItem(x.p) ? 'クラブカルテ 20クラブセット
 const karteOf = me => me===ADMIN ? Object.fromEntries(PLAYERS.map(p=>[p,{ gw:karteGw() }])) : ((state.karte||{})[me]) || {};
 /* クラブカルテは20クラブで1つの商品。ばら売りしとった間に買うた人（c_）も全部見れる */
 const clubsOf = me => me===ADMIN || !!me && Object.keys(karteOf(me)).some(isClubItem);
-/* 分析タダ券はクラブカルテ専用 */
+/* 分析タダ券：クラブカルテ20クラブセットか、賭け方カルテ1人ぶんのどっちか1回 */
 const karteTicket = me => !!me && me!==ADMIN && !xmasBusy && !!xmasDraws()[me] && xmasPrize(xmasDraws()[me].r)==='ana' && !Object.values(karteOf(me)).some(x=>x.free);
 /* まだ結果を見てない試合がある節は数えへん（ネタバレ防止） */
 const karteGw = () => Math.max(0, ...[...new Set(betMatches().map(f=>f.gw))].filter(g=>gwDone(g) && !nbPending(g).length));
@@ -2409,10 +2416,10 @@ const shopManAd = () => adBox('賭け方カルテ',`あいつの財布の<br>開
 function viewShop(){
   const me=meNow(), mine=me?karteOf(me):{}, g=karteGw(), tk=karteTicket(me);
   let h=`<div class="sec"><div class="sh-t">${avatar(ADMIN,52)}<h2>${esc(ADMIN)}、<br>売店始めました</h2></div><p>作ったんも、売っとるんも、お金もらうんも${esc(ADMIN)}。<br>番外編やから、順位にも残高にも入らへん。<br>誰が何を買うたかは全員に見える</p></div>`;
-  if(tk) h+=`<div class="sec" style="padding-top:0"><p>🔮 <b style="color:var(--pink)">分析タダ券</b>を持っとる。クラブカルテがタダでもらえる</p></div>`;
+  if(tk) h+=`<div class="sec" style="padding-top:0"><p>🔮 <b style="color:var(--pink)">分析タダ券</b>を持っとる。クラブカルテ20クラブ全部か、賭け方カルテ1人ぶん、どっちか1つタダ</p></div>`;
   h+=`<div class="divider"></div>${shopClubAd()}`;
   if(SHOP_CLUB){
-    h+=`<div class="sp-s${onSale()?'':' off'}">${onSale()?`<em>歳末大売り出し</em><div><s>${CLUB_COST.toLocaleString()}</s><b>${clubCost().toLocaleString()}</b>ペリカ</div><strong>50%<br>OFF</strong><small>20クラブ全部セット。12月31日まで</small>`:`<div><b>${CLUB_COST.toLocaleString()}</b>ペリカ</div><small>20クラブ全部セット</small>`}</div>`;
+    h+=`<div class="sp-s${onSale()?'':' off'}">${onSale()?`<em>歳末大売り出し</em><i class="sp-c">終了まで あと${remain(SALE_END-Date.now())||'わずか'}</i><div><s>${CLUB_COST.toLocaleString()}</s><b>${clubCost().toLocaleString()}</b>ペリカ</div><strong>50%<br>OFF</strong><small>20クラブ全部セット。12月31日まで</small>`:`<div><b>${CLUB_COST.toLocaleString()}</b>ペリカ</div><small>20クラブ全部セット</small>`}</div>`;
     const own=clubsOf(me);
     if(own){ if(!clubOpen) h+=`<div class="empty" style="margin-bottom:10px">見たいクラブを押してや</div>`; }
     else h+=`<button class="sp-buy" data-kclub="1">${tk?'分析タダ券で20クラブ全部もらう':`20クラブ全部を${clubCost().toLocaleString()}ペリカで買う`}</button>`;
@@ -2424,18 +2431,28 @@ function viewShop(){
   if(!g) h+=`<div class="empty">節が終わったら並ぶ</div>`;
   else {
     h+=`<div class="k-sl">${PLAYERS.map(p=>{ const x=mine[p], on=karteOpen===p && x, old=x && x.gw<g;
-      const cost=KARTE_COST+'ペリカ';
+      const cost=tk ? 'タダ券で見る' : KARTE_COST+'ペリカ';
       return `<div class="${on?'on':''}">${avatar(p,28)}<span>${esc(p)}<small>${x?`第${x.gw}節まで`:'中身は見てからのお楽しみ'}</small></span>
         <button data-karte="${esc(p)}">${on?'閉じる':x?'見る':cost}</button></div>${on&&old?`<div><span><small>第${g}節までの新しいカルテが出とる</small></span><button data-kbuy="${esc(p)}">${cost}</button></div>`:''}`; }).join('')}</div>`;
     if(PLAYERS.filter(p=>!mine[p] || mine[p].gw<g).length>=3)
-      h+=`<button class="sp-b" data-kset="1"><span><em>5人まとめ買い</em>全員ぶん。ばら売りの半額</span><span><s>${(KARTE_COST*PLAYERS.length).toLocaleString()}</s><b>${SET_COST}</b>ペリカ</span></button>`;
+      h+=`<button class="sp-b" data-kset="1"><span><i class="sp-c">いちばん得</i><em>5人まとめ買い</em>5人目まで見て、1人ぶん100ペリカ</span><span><s>${(KARTE_COST*PLAYERS.length).toLocaleString()}</s><b>${SET_COST}</b>ペリカ</span></button>`;
     const o=karteOpen && !isClubItem(karteOpen) && mine[karteOpen];
     if(o){ const rows=karteRows(o.gw), g0=rows.length?rows[0].gw:1; h+=`<div id="shopOut">${anaReport(rows,PLAYERS,karteOpen,`第${g0}〜${o.gw}節`)}</div>`; }
   }
-  const log=shopLog();
-  h+=`<div class="divider"></div><div class="sec"><h2>売れた記録</h2><p>払うのはシーズン後にまとめて。金額は<b>収支・戦績タブ</b>の一番下に全部入る</p></div>`;
-  if(!log.length) return h+`<div class="empty">まだ1つも売れてへん</div>`;
-  h+=`<div class="k-lg">${log.map(x=>`${stamp(x.at)}　<b>${esc(x.by)}</b>　${esc(shopWhat(x))}（${x.free?'タダ券':x.amt?x.amt.toLocaleString()+'ペリカ':'無料'}）`).join('<br>')}</div>`;
+  const log=shopLog(), sum=log.reduce((a,x)=>a+(x.amt||0),0);
+  h+=`<div class="divider"></div><div class="sec"><h2>お買い上げ履歴</h2><p>誰がいつ何を買うたか、全員に丸見え。金額は収支・戦績タブの一番下に入る</p></div>`;
+  h+= log.length ? `<div class="pen">${log.map(x=>`<div class="pen-r">${avatar(x.by,26)}<div class="pen-x"><b>${esc(x.by)}</b><small>${stamp(x.at)} お買い上げ · ${esc(shopWhat(x))}</small></div><span class="amt">${x.free?'タダ券':(x.amt||0).toLocaleString()}</span></div>`).join('')}
+      <div class="pen-r"><div class="pen-x"><b>ただいまの売上</b></div><span class="amt">${sum.toLocaleString()}ペリカ</span></div></div>`
+    : `<div class="empty">まだ誰も買うてへん。<br>最初の客は、店主が一生忘れへん</div>`;
+  h+=`<div class="kiyaku"><h3>売店利用規約</h3><p>当売店（以下「うち」）で買いもんする人（以下「客」）は、下のぜんぶに同意したもんとみなす。読んでへんは通らん。</p><ol>
+    <li><b>返品・返金</b>一切不可。中身が期待はずれでも、推しが負けても、酔うて買うても返さへん。</li>
+    <li><b>秘密保持</b>スクショを送る、画面を見せる、口でしゃべる、寝言で言う。以上はすべて違法行為とみなし、見つけしだいバスク31最高裁判所に訴える。裁判長は店主が務める。</li>
+    <li><b>免責</b>カルテを信じて外しても、うちは責任を負わへん。当たったときは、うちのおかげとする。</li>
+    <li><b>支払い</b>シーズン後に精算する。忘れたふりをした客には、店主が毎日LINEする。</li>
+    <li><b>友情</b>カルテの中身が原因で仲が悪なっても、うちは仲裁せえへん。</li>
+    <li><b>転売</b>買うたカルテの転売は禁止。買う人もおらんと思う。</li>
+    <li><b>裁判所</b>もめたときは、店主の家から一番近い居酒屋を第一審の裁判所とする。</li>
+    <li><b>改定</b>この規約は、店主の気分で予告なく変わる。</li></ol><p>2026年12月25日 施行</p></div>`;
   return h;
 }
 const shopScroll = id => { const e=document.getElementById(id||'shopOut'); if(e) window.scrollTo({ top:e.getBoundingClientRect().top+window.scrollY-130, behavior:'smooth' }); };
@@ -2443,15 +2460,16 @@ async function karteBuy(p){
   const me=await whoAmI(); if(!me) return;
   const g=karteGw(), had=karteOf(me)[p]; if(!g) return;
   if(had && had.gw>=g){ karteOpen=p; render(); shopScroll(); return; }
-  if(!await ask(`${itemName(p)} のカルテ（第${g}節まで）を買う？\n\n${KARTE_COST}ペリカ\n払う相手：${ADMIN}\n\nシーズン後に別で精算。順位と残高には影響なし。買うたことは全員に見える`)) return;
-  if(await karteSave(me, [p], { p, gw:g, amt:KARTE_COST, to:ADMIN, free:false })){ karteOpen=p; render(); shopScroll(); }
+  const free=karteTicket(me);
+  if(!await ask(`${itemName(p)} のカルテ（第${g}節まで）を買う？\n\n${free?'分析タダ券を使う（1回だけ）\nこの券は、クラブカルテ20クラブ全部にも使えるで':`${KARTE_COST}ペリカ\n払う相手：${ADMIN}`}\n\nシーズン後に別で精算。順位と残高には影響なし。買うたことは全員に見える\n返品不可`)) return;
+  if(await karteSave(me, [p], { p, gw:g, amt:free?0:KARTE_COST, to:ADMIN, free })){ karteOpen=p; render(); shopScroll(); }
 }
 /* クラブカルテ20クラブセット */
 async function clubBuy(c){
   const me=await whoAmI(); if(!me) return;
   if(!clubsOf(me)){
     const free=karteTicket(me), amt=free?0:clubCost(), to=ADMIN;
-    if(!await ask(`クラブカルテを買う？（20クラブ全部、シーズン中ずっと更新）\n\n${free?'分析タダ券を使う（1回だけ）':`${amt.toLocaleString()}ペリカ${onSale()?`（定価${CLUB_COST.toLocaleString()}の半額）`:''}\n払う相手：${ADMIN}`}\n\nシーズン後に別で精算。順位と残高には影響なし。買うたことは全員に見える`)) return;
+    if(!await ask(`クラブカルテを買う？（20クラブ全部、シーズン中ずっと更新）\n\n${free?'分析タダ券を使う（1回だけ）':`${amt.toLocaleString()}ペリカ${onSale()?`（定価${CLUB_COST.toLocaleString()}の半額）`:''}\n払う相手：${ADMIN}`}\n\nシーズン後に別で精算。順位と残高には影響なし。買うたことは全員に見える\n返品不可`)) return;
     if(!await karteSave(me, ['_clubs'], { p:'_clubs', gw:karteGw(), amt, to, free })) return;
   }
   clubOpen=c||clubOpen; render(); if(c) shopScroll('clubOut');
@@ -2459,7 +2477,7 @@ async function clubBuy(c){
 /* 5人まとめ買い */
 async function karteSet(){
   const me=await whoAmI(), g=karteGw(); if(!me || !g) return;
-  if(!await ask(`賭け方カルテを5人ぶんまとめて買う？（第${g}節まで）\n\n${SET_COST}ペリカ（ばら売りやと${(KARTE_COST*PLAYERS.length).toLocaleString()}）\n払う相手：${ADMIN}\n\nシーズン後に別で精算。順位と残高には影響なし。買うたことは全員に見える`)) return;
+  if(!await ask(`賭け方カルテを5人ぶんまとめて買う？（第${g}節まで）\n\n${SET_COST}ペリカ（ばら売りやと${(KARTE_COST*PLAYERS.length).toLocaleString()}）\n払う相手：${ADMIN}\n\nシーズン後に別で精算。順位と残高には影響なし。買うたことは全員に見える\n返品不可`)) return;
   if(await karteSave(me, PLAYERS, { p:'_set', gw:g, amt:SET_COST, to:ADMIN, free:false })){ karteOpen=me; render(); shopScroll(); }
 }
 /* 買うた中身と支払いの記録を1回で書く（片方だけ残ることがないように） */
@@ -2595,6 +2613,7 @@ function viewMatch(){
     <p>${left.length ? `未指名：${left.map(esc).join('・')}` : '全員が指名済み'}<br>
     <span style="color:var(--grey)">指名はキックオフ<b>24時間前</b>まで。それ以降は指名も変更もでけへん</span>
     ${grantMe ? `<br><span class="grantnote">🎫 <b>特例枠</b>をもらっとる。締切を過ぎた試合も選べる（賭けの締切前まで）</span>` : ''}</p>
+    ${!(me && noms[me]) && left.length && rndPool(curGw, me, taken).length ? `<button class="rndbtn" data-rnd="${curGw}">🎲 ランダムで指名する<small>試合も条件もおまかせ。引いたら変えられへん</small></button>` : ''}
     <button class="kickbtn" data-kickedit="${curGw}">⏱ キックオフ時刻を直す（管理人）</button></div>`;
   let lastDay='';
   fs.forEach(f=>{
@@ -2603,7 +2622,7 @@ function viewMatch(){
     const owner = Object.keys(noms).find(p=>noms[p]===f.key);
     let foot;
     if(owner){
-      foot = `<span class="nomtag on">${avatar(owner,20)}<b>${esc(owner)}</b> が指名済み</span>`;
+      foot = `<span class="nomtag on">${avatar(owner,20)}<b>${esc(owner)}</b> が${rndOf(f.key)?'🎲ランダムで':''}指名済み</span>`;
     } else if(!nomVisible(f, me)){
       /* 締切ずみでも、賭けの締切前なら管理人が特例枠を出せる */
       foot = `<span class="mini">指名の締切ずみ（KO24時間前）</span>`
@@ -2772,7 +2791,7 @@ function ticket(f, nomBy){
   }
 
   /* 指名した本人だけ、締切前なら指名を取り消して選び直せる */
-  const nomCtl = (nomOpen(f) && me && nomBy && me===nomBy)
+  const nomCtl = rndOf(f.key) ? `<span class="rndtag">🎲 ランダム</span>` : (nomOpen(f) && me && nomBy && me===nomBy)
     ? `<button class="nomctl" data-nomdel="${f.key}">指名を変える</button>`
     /* 指名締切〜賭け締切のあいだだけ、管理人が特例で解除できる。
        開票後は精算が絡むので出さん */
@@ -2835,7 +2854,7 @@ function ticketR2(f, nomBy){
   const dl = `<div class="dl" data-tdl2="${f.key}">再投票 締切まで ${remain(f.ko-Date.now())||'まもなく'}</div>`;
   return `<div class="tk">
     <div class="tk-top"><div class="who">指名：<b>${esc(nomBy||'?')}</b></div>
-      <span class="rate">${STAKE.toLocaleString()}ペリカ</span><div class="sp"></div>${dl}</div>
+      <span class="rate">${STAKE.toLocaleString()}ペリカ</span>${rndOf(f.key)?`<span class="rndtag">🎲 ランダム</span>`:""}<div class="sp"></div>${dl}</div>
     ${fxLine(f)}${condLine}${nomNote(f, nomBy, me)}${r1LogHtml(f)}${picksHtml}${rows}
     <div class="blind">${note}</div>
     <div style="height:11px"></div></div>`;
@@ -3872,6 +3891,11 @@ function viewRules(){
     <b>指名の締切</b>：キックオフ<b>24時間前</b>まで。指名するのも、指名を変えるのも同じ。
     賭けの締切より早く閉まるから、直前に指名を変えられて全員の賭けが飛ぶことはない。
     指名を変えたら、その試合に入っとった投票は<b>全部消える</b>。<br><br>
+    <b>🎲 ランダム指名</b>：選ぶのがめんどくさいときは、試合タブの「ランダムで指名する」。指名できる試合から完全ランダムで1つ選ばれて、賭けの条件も自動で決まる。
+    条件は<b>順位表の勝ち点と得失点差、ホームかアウェイか</b>を見て、票が割れやすいやつの中から抽選する。<br>
+    <b>引いたら最後、試合も条件も変えられへん</b>。取り消しも引き直しもなしで、管理人の特例解除も使えん。条件が気に入らんは理由にならん。<br>
+    ただし全員一致で不成立になったときの<b>やり直し（KO30分前〜キックオフに1回だけ）</b>は、普通の指名と同じように使える。
+    ランダムで選んだ指名には、全員に見える「🎲 ランダム」の印が付く。<br><br>
     <b>目隠し</b>：締切まで誰がどこに賭けたかは<b>完全非公開</b>。
     見えるのは投票数と自分の選択だけ。締切が来たら自動で全公開＋人気メーターも開票される。<br><br>
     <b>締切後の修正</b>：締切後は<b>管理人だけ</b>が「修正」ボタンで変更できる（試合が終わって記帳したあとも可）。<b>管理人自身の賭けは直されへん</b>。
@@ -3932,6 +3956,7 @@ function viewRules(){
 function bind(){
   document.querySelectorAll('[data-karte]').forEach(b=>b.onclick=()=>{ const p=b.dataset.karte, me=meNow();
     if(me && karteOf(me)[p]){ karteOpen = karteOpen===p ? null : p; render(); shopScroll(); } else karteBuy(p); });
+  document.querySelectorAll('[data-rnd]').forEach(b=>b.onclick=()=>rndNominate(Number(b.dataset.rnd)));
   document.querySelectorAll('[data-kclub]').forEach(b=>b.onclick=()=>{ const c=b.dataset.kclub; if(!clubsOf(meNow())){ clubBuy(c==='1'?null:c); return; }
     clubOpen = clubOpen===c ? null : c; render(); if(clubOpen) shopScroll('clubOut'); });
   document.querySelectorAll('[data-kset]').forEach(b=>b.onclick=karteSet);
@@ -4243,6 +4268,7 @@ function bind(){
      誰の指名をいつ外したかは全員が見えるログに残す */
   document.querySelectorAll('[data-nomforce]').forEach(b=>b.onclick=async()=>{
     const key=b.dataset.nomforce, f=byKey[key];
+    if(rndOf(key)){ toast('ランダムで選んだ指名は変えられへん'); return; }
     if(!f){ return; }
     if(isLocked(f)){ toast('賭けの締切ずみ。開票後は解除でけへん'); return; }
     const noms=nomsOf(f.gw);
@@ -4279,6 +4305,7 @@ function bind(){
 
   document.querySelectorAll('[data-nomdel]').forEach(b=>b.onclick=async()=>{
     const key=b.dataset.nomdel, f=byKey[key];
+    if(rndOf(key)){ toast('ランダムで選んだ指名は変えられへん'); return; }
     if(!f || !nomOpen(f)){ toast('指名の締切ずみ（KO24時間前）。もう変えられへん'); return; }
     const noms=nomsOf(f.gw);
     const owner=Object.keys(noms).find(p=>noms[p]===key);
@@ -4508,6 +4535,55 @@ function bind(){
   };
 }
 /* 指名するときに賭けの種類を決めるダイアログ */
+/* ══════ ランダム指名（12/25〜） ══════
+   試合は指名できるやつから完全ランダム。条件は順位表（勝ち点・得失点差）とホームの有利から、割れやすいやつを抽選。
+   rnd/{key} = { by, at, gw }。引いたあとは指名の変更も特例解除もなし。不成立のやり直しだけは普通の指名と同じ */
+const rndOf = key => (state.rnd||{})[key] || null;
+/* ホームから見た、だいたいの得点差の見込み */
+function rndEdge(f){
+  const M=clubMatches(), v=c=>{ const L=cbGames(M,c), n=L.length; if(!n) return 0;
+    const pts=L.reduce((a,x)=>a+(x.d>0?3:x.d===0?1:0),0)/n, gd=L.reduce((a,x)=>a+x.d,0)/n; return (gd*.6+(pts-1.35)*.45)*n/(n+4); };
+  return .3 + v(f.h) - v(f.a);
+}
+function rndCfg(f){
+  const e=rndEdge(f), m=Math.abs(e), F=e>=0?'H':'A', U=F==='H'?'A':'H', hc=(t,n)=>({mode:'hc',condTeam:t,margin:n}), md=n=>({mode:'md',condTeam:F,steps:n});
+  const T = m<.35 ? [[6,{mode:'3way'}],[2,hc(U,0)],[2,md(3)]]
+    : m<.95 ? [[4,hc(F,1)],[3,{mode:'3way'}],[3,md(4)]]
+    : m<1.6 ? [[4,hc(F,2)],[2,hc(F,1)],[4,md(4)]]
+    : [[5,hc(F,2)],[2,hc(F,3)],[3,md(5)]];
+  let r=Math.random()*T.reduce((a,x)=>a+x[0],0); for(const [w,c] of T){ r-=w; if(r<0) return c; } return T[0][1];
+}
+const rndPool = (gw, me, taken) => fxOf(gw).filter(f=>nomOpenFor(f, me) && !taken.includes(f.key));
+async function rndNominate(gw){
+  const me=await whoAmI(); if(!me) return;
+  if(nomsOf(gw)[me]){ toast('あんたはもうこの節で指名しとる'); return; }
+  const n=rndPool(gw, me, Object.values(nomsOf(gw))).length;
+  if(!n){ toast('今から指名できる試合が残ってへん'); return; }
+  if(!await ask(`🎲 第${gw}節の指名をランダムで決める？\n\n・指名できる${n}試合の中から、勝手に1つ選ばれる\n・賭けの条件も、順位表をもとに勝手に決まる\n・引いたら最後。試合も条件も変えられへん。取り消しも引き直しもなし。管理人に頼んでもあかん\n・全員一致で不成立になったときだけ、いつも通り1回やり直せる\n・ランダムで選んだことは全員に見える\n\nそれでもええ？`)) return;
+  let key=null, rs;
+  try{ rs=await db.ref(`${ROOT}/noms/gw${gw}`).transaction(c=>{ c=c||{}; key=null; if(c[me]) return;
+      const P=rndPool(gw, me, Object.values(c)); if(!P.length) return;
+      key=P[Math.floor(Math.random()*P.length)].key; c[me]=key; return c; }, undefined, false);
+    if(!rs.committed || !key){ toast('もう指名できへん。画面を開き直してみて'); return; }
+    const f=byKey[key], cfg=rndCfg(f), at=Date.now();
+    const up={ [`${ROOT}/bet/${key}`]:{ ...cfg, by:me }, [`${ROOT}/rnd/${key}`]:{ by:me, at, gw } };
+    if(!nomOpen(f)){ up[`${ROOT}/grant/gw${gw}/${me}`]=null; up[`${ROOT}/alog/a${at}`]={ at, act:'grantuse', gw, key, who:me }; }
+    await db.ref().update(up);
+    rndShow(gw, f, cfg);
+  }catch(e){ toast('通信がうまくいかんかった。画面を開き直して確かめて'); }
+}
+/* 回るやつ。中身はもう決まって保存済みやから、途中で閉じても結果は同じ */
+function rndShow(gw, f, cfg){
+  const keep=(state.bet||{})[f.key]; state.bet=state.bet||{}; state.bet[f.key]=cfg;
+  const ct=condText(f.key,f)||'3択：ホーム勝ち / ドロー / アウェイ勝ち', os=optionValues(f.key).map(v=>optLabel(f.key,f,v,true)); if(keep) state.bet[f.key]=keep;
+  const line=x=>`<span>${crest(x.h,34)}${esc(jp(x.h))}</span><em>対</em><span>${crest(x.a,34)}${esc(jp(x.a))}</span>`;
+  const ov=document.createElement('div'); ov.className='rd'; ov.innerHTML=`<div class="rd-b"><small>第${gw}節 ランダム指名</small><div class="rd-d">🎲</div><div class="rd-m"></div><div class="rd-c">条件は……</div><div class="rd-e"></div></div>`; document.body.appendChild(ov);
+  const m=ov.querySelector('.rd-m'), c=ov.querySelector('.rd-c'), all=fxOf(gw); let i=Math.floor(Math.random()*all.length), d=60, t=0;
+  (function spin(){ if(t>2300){ m.innerHTML=line(f); m.classList.add('hit'); setTimeout(()=>{ c.textContent=ct; c.classList.add('hit'); ov.querySelector('.rd-d').classList.add('stop');
+      setTimeout(()=>{ const e=ov.querySelector('.rd-e'); e.innerHTML=`<p>${os.map((o,k)=>`${k+1}. ${esc(o)}`).join('<br>')}</p><button>これでいく（変えられへん）</button>`; e.querySelector('button').onclick=()=>{ ov.remove(); render(); }; },700); },900); return; }
+    m.innerHTML=line(all[i++%all.length]); t+=d; d*=1.11; setTimeout(spin,d); })();
+}
+
 function pickBetType(f){
   return new Promise(res=>{
     const ov=document.createElement('div'); ov.className='ov';
